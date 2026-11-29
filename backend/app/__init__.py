@@ -13,6 +13,7 @@ def create_app(config=None):
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
     app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
     app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=8)
+    app.config["JWT_DECODE_LEEWAY"] = timedelta(seconds=5)
 
     app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
         "DATABASE_URL",
@@ -65,7 +66,8 @@ def create_app(config=None):
                     "http://localhost:5173",
                     "http://localhost:5174",
                     "http://127.0.0.1:5173",
-                    "http://127.0.0.1:5174"
+                    "http://127.0.0.1:5174",
+                    "https://peshky38-sketch.github.io"
                 ]
             }
         }

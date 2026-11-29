@@ -33,7 +33,7 @@ function Private({ children }) {
 
 createRoot(document.getElementById("root")).render(
   <ToastProvider>
-  <BrowserRouter>
+  <BrowserRouter basename={import.meta.env.BASE_URL}>
     <Routes>
       <Route path="/" element={isLoggedIn() ? <Navigate to="/dashboard" replace /> : <Landing />} />
       <Route path="/login" element={<Login />} />

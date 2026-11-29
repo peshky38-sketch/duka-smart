@@ -28,6 +28,12 @@ python run.py
 |---|---|
 | `VITE_API_URL` | Flask API base URL; defaults to `http://127.0.0.1:5000` |
 
+## GitHub Pages deployment
+
+The workflow at `.github/workflows/deploy-pages.yml` builds this frontend with the `/duka-smart/` base path and deploys `dist/` when changes are pushed to `main`. Set the repository's Pages source to **GitHub Actions**.
+
+Pages serves only static frontend files. For API features in the deployed app, deploy the Flask backend separately, set the repository Actions variable `VITE_API_URL` to its public HTTPS URL, and allow `https://peshky38-sketch.github.io` in the backend CORS configuration. Without that variable, the public landing page still loads, but API actions show a configuration error. Local development keeps the `/` base path and localhost API default.
+
 ## Pages
 | Route | Page | Jira task |
 |---|---|---|

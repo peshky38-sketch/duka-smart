@@ -1,5 +1,6 @@
 
-const BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
+const BASE = import.meta.env.VITE_API_URL?.trim()
+  || (import.meta.env.DEV ? "http://127.0.0.1:5000" : "");
 
 export function getToken() {
   return localStorage.getItem("duka_token");
@@ -35,6 +36,9 @@ export function logout() {
 }
 
 async function request(path, options = {}) {
+  if (!BASE) {
+    throw new Error("The backend URL is not configured for this deployment. Set VITE_API_URL to your hosted API URL.");
+  }
   const headers = { "Content-Type": "application/json" };
   // login and register never carry a token, so an old or broken one cannot interfere
   const isAuthCall = path === "/api/login" || path === "/api/register";
@@ -58,7 +62,7 @@ async function request(path, options = {}) {
   // an expired (401) or broken (422) token sends the person back to log in
   if ((res.status === 401 || res.status === 422) && token) {
     logout();
-    window.location.href = "/login";
+    window.location.href = `${import.meta.env.BASE_URL}login`;
   }
   if (!res.ok) {
     throw new Error((data && (data.error || data.msg || data.message)) || "Something went wrong (" + res.status + ")");

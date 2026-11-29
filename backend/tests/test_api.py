@@ -84,6 +84,12 @@ class ApiIntegrationTests(unittest.TestCase):
                     "SQLALCHEMY_DATABASE_URI": "sqlite://",
                 })
 
+    def test_github_pages_origin_can_call_api(self):
+        origin = "https://peshky38-sketch.github.io"
+        response = self.client.get("/api/health", headers={"Origin": origin})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), origin)
+
     def test_sale_reduces_stock_and_snapshots_cost_and_name(self):
         product_id = self.create_product()
         response = self.client.post(

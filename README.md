@@ -231,7 +231,17 @@ Run backend tests from `backend/` with `python -m unittest discover -s tests -v`
 
 SQLite is used by default. Set `DATABASE_URL` in `backend/.env` to use PostgreSQL instead.
 
-## 11. Environment Variables
+## 11. Deploying the frontend
+
+The `Deploy DukaSmart to GitHub Pages` workflow builds the active React app from `Duka Smart/` and publishes it to:
+
+<https://peshky38-sketch.github.io/duka-smart/>
+
+In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The workflow deploys on each push to `main` and can also be started manually from the Actions tab.
+
+GitHub Pages hosts only the frontend. To enable registration, sign-in, inventory, and other data features on the deployed site, deploy the Flask API separately and set the repository Actions variable `VITE_API_URL` to that API's public URL. Do not set it to `localhost`; that would point to each visitor's own computer. Local VS Code development continues to use `http://127.0.0.1:5000` by default.
+
+## 12. Environment Variables
 
 The application will use environment variables to protect sensitive configuration information.
 
@@ -245,7 +255,7 @@ DATABASE_URL=postgresql://username:password@localhost:5432/dukasmart
 
 Never commit your actual `.env` file, database passwords or secret keys to GitHub.
 
-## 12. Important Business Rules
+## 13. Important Business Rules
 
 - Recording a sale must automatically reduce available stock.
 - A sale cannot exceed the available stock quantity.
@@ -255,7 +265,7 @@ Never commit your actual `.env` file, database passwords or secret keys to GitHu
 - Users must only access their own authorized business records.
 - Sales and inventory updates should be handled safely using database transactions.
 
-## 13. Team Responsibilities
+## 14. Team Responsibilities
 
 The project will be developed collaboratively by four team members.
 
@@ -268,7 +278,7 @@ The project will be developed collaboratively by four team members.
 
 All members will participate in testing, reviewing code and integrating the different modules.
 
-## 14. GitHub Collaboration Guidelines
+## 15. GitHub Collaboration Guidelines
 
 To maintain an organized development process, the team will use Git and GitHub.
 
@@ -298,7 +308,7 @@ git commit -m "Add inventory management"
 git push -u origin feature/inventory-management
 ```
 
-## 15. Testing
+## 16. Testing
 
 The application will undergo testing to ensure that all features work correctly.
 
@@ -314,7 +324,7 @@ Testing will include:
 - Frontend and backend integration.
 - Authentication and data access security.
 
-## 16. Expected Outcomes
+## 17. Expected Outcomes
 
 At the end of the project, the team expects to deliver:
 
@@ -329,7 +339,7 @@ At the end of the project, the team expects to deliver:
 - Tested REST API endpoints.
 - Complete project documentation.
 
-## 17. Conclusion
+## 18. Conclusion
 
 DukaSmart aims to provide small business owners with a convenient and reliable platform for managing their daily business operations.
 
