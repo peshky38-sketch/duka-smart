@@ -4,7 +4,7 @@ For shop owners and shop assistants. DukaSmart helps you track stock, record sal
 
 ## 1. Getting started
 1. Open DukaSmart and tap **Start free**.
-2. Enter your name, shop name, email and a password of at least 6 characters, then tap **Create account**.
+2. Enter your name, shop name, email and a password of at least 8 characters, then tap **Create account**.
 3. Next time, use **Log in** with the same email and password. To leave, tap **Log out**.
 
 ![Landing page](screenshots/01-landing.png)
@@ -15,10 +15,11 @@ The first screen after logging in shows today at a glance: sales, expenses, prof
 ![Dashboard](screenshots/04-dashboard.png)
 
 ## 3. Adding your products
-1. Open **Inventory** and tap **+ Add product**.
-2. If the product has a barcode, type it in (or tap the camera button to scan it) and tap **Look up**. The name and category fill in by themselves.
-3. Enter the selling price, the cost price (what you paid), how many you have, and **Reorder at**: the stock level where you want a warning.
-4. Tap **Save product**.
+1. Add a supplier in **Suppliers** before creating products.
+2. Open **Inventory** and tap **Add product**.
+3. Type or scan a barcode and tap **Look up**. If Open Food Facts has the product, its name and category fill in; otherwise you can enter them yourself.
+4. Enter the SKU, choose the supplier, selling price, cost price (what you paid), quantity and **Low stock alert at** level.
+5. Tap **Save product**.
 
 To change a product, tap **Edit** on its row. To remove it, tap **Delete**.
 
@@ -27,13 +28,13 @@ To change a product, tap **Edit** on its row. To remove it, tap **Delete**.
 ## 4. Recording a sale
 1. Open **Sales**. Tap each product the customer is buying, or scan its barcode. Use + and − to change quantities. You cannot sell more than you have in stock.
 2. Choose how the customer pays: **Cash**, **M-Pesa** or **Card**.
-3. Tap the green button. Stock goes down automatically.
+3. Tap the green button. For Cash and Card, stock goes down when the sale is saved. For M-Pesa, stock changes only after Daraja confirms payment.
 
 ### Paying with M-Pesa
 1. With M-Pesa selected, tap **Request M-Pesa payment**.
 2. Enter the customer's phone number and tap **Send payment prompt**.
 3. The customer gets a prompt on their phone and enters their M-Pesa PIN. The screen waits up to 90 seconds.
-4. When the payment goes through, the sale is saved with the M-Pesa receipt number. If it fails, you see the reason and can try again.
+4. When the payment goes through, the backend saves the sale. M-Pesa requires valid Daraja credentials and a publicly reachable HTTPS callback URL in `backend/.env`. If it fails, you see the reason and can try again.
 
 ![Sales](screenshots/07-sales.png)
 ![M-Pesa prompt](screenshots/08-mpesa-prompt.png)
@@ -48,8 +49,8 @@ Tap **Mark as read** on one, or **Mark all as read**. Tap **Reorder** to go to S
 ![Notifications](screenshots/14-notifications.png)
 
 ## 6. Reordering from suppliers
-1. Open **Suppliers** and add the people you buy from, with their phone number.
-2. Under **Reorder low-stock items**, untick anything you do not need and change the quantities.
+1. Open **Suppliers** and add the people you buy from, including a phone number for WhatsApp.
+2. Under **Reorder low-stock items**, choose a supplier, untick anything you do not need and change the quantities.
 3. Choose the supplier and tap **Send list on WhatsApp**. WhatsApp opens with the message already written. Just press send.
 
 ![Suppliers](screenshots/13-suppliers.png)
@@ -61,7 +62,7 @@ Open **Expenses** and tap **+ Add expense** to record rent, transport, wages and
 
 ## 8. Transactions and reports
 - **Transactions** lists every sale. Filter by payment method, search by sale number, and tap a row to see what was sold.
-- **Reports** shows revenue, gross profit, expenses and net profit for the last 7 or 30 days, with charts and your top-selling products.
+- **Reports** shows revenue, gross profit, expenses and net profit for this week, month and year, with charts and your top-selling products.
 
 ![Reports](screenshots/12-reports.png)
 

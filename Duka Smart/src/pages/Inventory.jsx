@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import TopNav from "../components/TopNav";
 import PageSkeleton from "../components/PageSkeleton";
 import Status from "../components/Status";
@@ -8,9 +8,10 @@ import { Icon } from "../components/Icons";
 import { ComboInput } from "../components/Select";
 import { useShop } from "../useShop";
 import { useToast } from "../components/Toast";
-import { del, ensureCategory, ensureSupplier, post, put } from "../api";
+import { del, ensureCategory, post, put } from "../api";
 import { formatKES } from "../utils/formatMoney";
 import { productIcon } from "../utils/productIcon";
+import { lookupBarcode } from "../barcode";
 
 // common duka categories, offered in the form and added in one click
 const COMMON_CATEGORIES = [
@@ -38,6 +39,7 @@ function Inventory() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [menuId, setMenuId] = useState(null);
   const [scanning, setScanning] = useState(false);
+  const [lookupStatus, setLookupStatus] = useState("");
 
   const categories = categoryList.map((c) => c.name);
   const categoryChoices = [...categories, ...COMMON_CATEGORIES.filter((n) => !categories.some((c) => c.toLowerCase() === n.toLowerCase()))];
@@ -67,25 +69,50 @@ function Inventory() {
     }
   }
 
-  const emptyForm = { name: "", sku: "", category: "", supplier: "", buying: "", selling: "", quantity: "", threshold: "" };
+  const emptyForm = { name: "", description: "", sku: "", barcode: "", category: "", supplier: "", buying: "", selling: "", quantity: "", threshold: "" };
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [formError, setFormError] = useState("");
   const [deleteId, setDeleteId] = useState(null);
 
-  function openAdd(sku = "") {
-    setForm({ ...emptyForm, sku });
+  function openAdd(sku = "", barcode = sku) {
+    setForm({ ...emptyForm, sku, barcode });
     setEditingId(null);
     setFormError("");
+    setLookupStatus("");
     setShowForm(true);
   }
 
   function openEdit(p) {
-    setForm({ ...p });
+    setForm({ ...p, supplier: String(p.supplierId || "") });
     setEditingId(p.id);
     setFormError("");
+    setLookupStatus("");
     setShowForm(true);
+  }
+
+  async function lookupProduct(code = form.barcode) {
+    if (!code.trim()) {
+      setLookupStatus("Enter a barcode first.");
+      return;
+    }
+    setLookupStatus("Looking up product...");
+    try {
+      const result = await lookupBarcode(code);
+      if (!result) {
+        setLookupStatus("Not found. You can still enter the product details.");
+        return;
+      }
+      setForm((current) => ({
+        ...current,
+        name: current.name || result.name,
+        category: current.category || result.category,
+      }));
+      setLookupStatus("Product details found.");
+    } catch (err) {
+      setLookupStatus(err.message + ". You can still enter the product details.");
+    }
   }
 
   function handleChange(e) {
@@ -96,7 +123,7 @@ function Inventory() {
     e.preventDefault();
 
     if (!form.name || !form.sku || !form.supplier) {
-      setFormError("Please fill in the name, SKU and supplier");
+      setFormError("Please fill in the name, SKU and choose a supplier");
       return;
     }
     if (form.buying === "" || form.selling === "" || form.quantity === "" || form.threshold === "") {
@@ -121,13 +148,14 @@ function Inventory() {
       const body = {
         name: form.name,
         sku: form.sku,
+        barcode: form.barcode || "",
         description: form.description || "",
         buying: Number(form.buying),
         selling: Number(form.selling),
         quantity: Number(form.quantity),
         threshold: Number(form.threshold),
         category: await ensureCategory(form.category, categoryList),
-        supplier: await ensureSupplier(form.supplier, suppliers),
+        supplier: Number(form.supplier),
       };
       if (editingId) await put("/api/products/" + editingId, body);
       else await post("/api/products", body);
@@ -161,13 +189,14 @@ function Inventory() {
   // a scanned code: open the product if the SKU is known, otherwise start adding it
   function onScanned(code) {
     setScanning(false);
-    const found = products.find((p) => p.sku.toLowerCase() === code.toLowerCase());
+    const found = products.find((p) => p.sku.toLowerCase() === code.toLowerCase() || p.barcode?.toLowerCase() === code.toLowerCase());
     if (found) {
       setParams({ q: code });
       toast("Found " + found.name);
     } else {
       toast("New product code. Fill in its details.");
-      openAdd(code);
+      openAdd(code, code);
+      lookupProduct(code);
     }
   }
 
@@ -264,7 +293,7 @@ function Inventory() {
                 return (
                   <tr key={p.id}>
                     <td>
-                      <div className="pcell"><span className="emoji-tile">{productIcon(p)}</span><div><b>{p.name}</b><small>{p.sku}</small></div></div>
+                      <div className="pcell"><span className="emoji-tile">{productIcon(p)}</span><div><b>{p.name}</b><small>{p.description || p.sku}</small>{p.description && <small>{p.sku}</small>}</div></div>
                     </td>
                     <td className="hide-m">{p.category}</td>
                     <td>
@@ -312,17 +341,51 @@ function Inventory() {
                 <label>Product name</label>
                 <input name="name" value={form.name} onChange={handleChange} />
               </div>
+              <div className="full">
+                <label>Description (optional)</label>
+                <input name="description" value={form.description || ""} onChange={handleChange} />
+              </div>
               <div>
                 <label>SKU</label>
                 <input name="sku" value={form.sku} onChange={handleChange} />
+              </div>
+              <div className="full">
+                <label>Barcode (optional)</label>
+                <div className="inline">
+                  <input
+                    name="barcode"
+                    placeholder="Scan or type the barcode"
+                    value={form.barcode || ""}
+                    onChange={handleChange}
+                  />
+                  <button type="button" className="btn out" onClick={() => lookupProduct()}>Look up</button>
+                </div>
+                {lookupStatus && <p className="note" role="status">{lookupStatus}</p>}
               </div>
               <div>
                 <label>Category</label>
                 <ComboInput name="category" placeholder="Pick or type a new one" value={form.category} onChange={(v) => setForm({ ...form, category: v })} options={categoryChoices} />
               </div>
               <div className="full">
-                <label>Supplier</label>
-                <ComboInput name="supplier" placeholder="Pick or type a new one" value={form.supplier} onChange={(v) => setForm({ ...form, supplier: v })} options={suppliers.map((x) => x.name)} />
+                <label htmlFor="product-supplier">Supplier</label>
+                <select
+                  id="product-supplier"
+                  name="supplier"
+                  value={form.supplier || ""}
+                  onChange={handleChange}
+                  disabled={suppliers.length === 0}
+                >
+                  <option value="">
+                    {suppliers.length === 0 ? "No suppliers added yet" : "Choose a supplier"}
+                  </option>
+                  {suppliers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+                {suppliers.length === 0 && (
+                  <p role="status">
+                    Add a supplier first before adding a product.{" "}
+                    <Link to="/suppliers" className="link-sm">Add a supplier</Link>
+                  </p>
+                )}
               </div>
               <div>
                 <label>Buying price (KES)</label>
@@ -348,7 +411,7 @@ function Inventory() {
               <button type="button" className="cancel-btn" onClick={() => setShowForm(false)}>
                 Cancel
               </button>
-              <button type="submit" className="add-btn" disabled={saving}>{saving ? "Saving..." : "Save product"}</button>
+              <button type="submit" className="add-btn" disabled={saving || suppliers.length === 0}>{saving ? "Saving..." : "Save product"}</button>
             </div>
           </form>
         </div>

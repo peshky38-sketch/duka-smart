@@ -1,28 +1,37 @@
 # DukaSmart frontend documentation
 
-React 18 + Vite single-page app. It talks to the FastAPI backend over REST/JSON and works on its own with mock data.
+React 18 + Vite single-page app in `Duka Smart/`. It talks to the Flask API in `backend/` over REST/JSON.
 
 ## Run it
 ```
-cd frontend
-npm install
-cp .env.example .env
+cd "Duka Smart"
+npm ci
+cp .env.example .env.local
 npm run dev          # http://localhost:5173
-npm test             # business-rule tests (needs: npm install -D vitest@^2)
+npm test             # frontend unit tests
 npm run build        # production build in dist/
+```
+
+In a second terminal, start the API:
+```
+cd backend
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+flask --app run.py db upgrade
+python run.py
 ```
 
 ## Settings (.env)
 | Variable | Meaning |
 |---|---|
-| `VITE_USE_API` | `false` = mock data, `true` = use the FastAPI backend |
-| `VITE_LOGIN_FORM` | `true` if login expects form data (username, password) |
-| `VITE_API_URL` | API address for production only. In development Vite proxies `/api` to port 8000 |
+| `VITE_API_URL` | Flask API base URL; defaults to `http://127.0.0.1:5000` |
 
 ## Pages
 | Route | Page | Jira task |
 |---|---|---|
-| `/welcome` | Public home page | extra |
+| `/` | Public home page | extra |
 | `/login`, `/register` | Authentication | SBRR-18 |
 | `/` | Dashboard | SBRR-19 |
 | `/inventory` | Inventory, add/edit/delete products, barcode lookup | SBRR-20, 21 |
@@ -35,64 +44,49 @@ npm run build        # production build in dist/
 | `/profile`, `/settings` | Profile, photo, dark mode, log out | extra |
 | any other address | Page not found | extra |
 | all pages | Layout, sidebar, top bar | SBRR-17 |
-| `services/api.js` | Backend connection | SBRR-26 |
+| `src/api.js` | Backend connection | SBRR-26 |
 
-## Folder structure
+## Active folder structure
 ```
-frontend/
-├── docs/                    documentation: this file, ARCHITECTURE, USER-GUIDE, TEST-CHECKLIST,
-│                            GITHUB-WORKFLOW, MPESA-BACKEND, plus screenshots/ and diagrams/
-├── scripts/seed.mjs         fills the backend with demo data
+ Duka Smart/
+├── docs/                    frontend and integration documentation
+├── e2e/                     browser acceptance test
 ├── src/
-│   ├── main.jsx             starts the app, applies the saved theme
-│   ├── App.jsx              all routes, protected pages
-│   ├── index.css            main styles and the light/dark colour variables
-│   ├── extras.css           landing page, suppliers, barcode, mobile styles
-│   ├── theme.js             saves light/dark choice
-│   ├── utils.js             money, dates, profit helpers
-│   ├── whatsapp.js          builds the supplier reorder message and link
-│   ├── barcode.js           Open Food Facts lookup
-│   ├── components/          Layout, Logo, SearchBar, ProductForm, BarcodeScanner, MpesaModal
-│   ├── context/             AppContext: all shared state and actions
-│   ├── data/                mock data for demo mode
+│   ├── main.jsx             router and protected pages
+│   ├── api.js, useShop.js   backend requests and shared page data
+│   ├── components/          shared navigation, forms and barcode scanner
 │   ├── pages/               one file per screen
-│   ├── services/            api.js, profile.js, suppliers.js, expenses.js, mpesa.js
-│   └── __tests__/           automated tests
+│   └── __tests__/           Vitest unit tests
 └── package.json
 ```
 
 ## How data flows
-Pages never call the backend directly. They call functions from `AppContext` (`saveProduct`, `completeSale`, `addExpense`...). In mock mode these change local state. In API mode they call `services/api.js` first, then update the screen. This is why switching modes needs no page changes.
+The running app starts at `src/main.jsx`. Screens use `useShop()` to load the Flask API through `src/api.js`; pages call its REST helpers for writes and reload data after successful updates.
 
 ## Business rules in the code
 | Rule (project doc) | Where |
 |---|---|
-| A sale reduces stock automatically | `completeSale` in `AppContext.jsx` |
+| A sale reduces stock automatically | `POST /api/sales` in the Flask backend |
 | A sale cannot exceed available stock | `add` and `change` in `pages/Sales.jsx` |
-| Low stock when quantity <= minimum | `isLow` in `AppContext.jsx` |
-| Gross profit = revenue - cost of goods | `saleCost` in `utils.js`, used by Dashboard and Reports |
+| Low stock when quantity <= minimum | Dashboard and inventory screens |
+| Gross profit = revenue - cost of goods | Saved sale-item costs in the backend |
 | Net profit = gross profit - expenses | Dashboard and Reports pages |
-| Users only see their own data | JWT sent in `services/api.js`, enforced by the backend |
-
-## External API
-Open Food Facts (`world.openfoodfacts.org`) fills in a product name and category from its barcode. See `src/barcode.js`. It is optional: if the lookup fails, the form still works.
+| Users only see their own data | JWT sent in `src/api.js`, enforced by the backend |
 
 ## Barcode scanning
-Three ways to enter a barcode: type it, use a USB or Bluetooth scanner (it types the code and presses Enter), or use the phone camera (`BarcodeScanner.jsx`, built on `@zxing/browser`). The camera works only on https pages or `localhost`.
+Use a USB or Bluetooth scanner (it types the code) or the phone camera (`BarcodeScanner.jsx`, built on `@zxing/browser`). The camera works only on HTTPS pages or `localhost`.
 
 ## Backend endpoints the frontend uses
-Core: `POST /api/auth/register`, `POST /api/auth/login`, `GET/POST /api/products`, `PATCH/DELETE /api/products/<id>`, `GET/POST /api/sales`, `GET/POST /api/expenses`.
-Extra (needed only for these features): `PATCH /api/auth/me`, `POST /api/auth/change-password`, `GET/POST /api/suppliers`, `PATCH/DELETE /api/suppliers/<id>`, `PATCH/DELETE /api/expenses/<id>`, and the three M-Pesa endpoints in `MPESA-BACKEND.md`.
+Core: `POST /api/register`, `POST /api/login`, `GET/POST /api/products`, `PUT/DELETE /api/products/<id>`, `GET/POST /api/sales`, `GET/POST/PUT/DELETE /api/expenses`.
+Additional endpoints: `GET/PUT /api/profile`, `POST /api/profile/change-password`, `GET/POST /api/suppliers`, `GET /api/reports/profit`, and the three M-Pesa endpoints in `MPESA-BACKEND.md`.
 Product fields also include an optional `barcode`.
 
 ## Common problems
 | Message | Cause and fix |
 |---|---|
 | Failed to resolve import | Wrong file name capitals, or a package is missing: run `npm install` |
-| does not provide an export named 'request' | `export` is missing in front of `async function request` in `api.js` |
-| updateProfile is not a function | `AppContext.jsx` is an old version: replace it |
 | Blank page after login | Open the browser console (F12) and read the first red error |
-| Every request fails | Backend not running, or on a different port than the one in `vite.config.js` |
+| Every request fails | Backend not running, or `VITE_API_URL` points to the wrong host/port |
 
 ## Screenshots
 Taken from the running app in demo mode. Retake them with your own data before submitting.

@@ -6,7 +6,6 @@ Tested by: ____________  Date: ____________  Mode: mock / API
 
 ## Automated tests
 ```
-npm install -D vitest@^2        (once)
 npm test
 ```
 These check the business rules: low-stock rule, profit formula, percentage change, and the WhatsApp reorder message.

@@ -6,8 +6,9 @@ from datetime import datetime, timezone
 from decimal import Decimal
 import uuid
 
-from app.models import User, Product, Sale, SaleItem
+from app.models import User, Product, Sale, SaleItem, StockMovement, MpesaPayment
 from app.extensions import db
+from app.utils import utc_iso
 
 
 sales = Blueprint("sales", __name__)
@@ -131,6 +132,8 @@ def create_sales():
                 "product_id": product.id,
                 "quantity": quantity,
                 "unit_price": unit_price,
+                "product_name": product.product_name,
+                "cost_price": Decimal(str(product.purchase_price)),
                 "subtotal": subtotal
             })
 
@@ -153,7 +156,17 @@ def create_sales():
                 product_id=item["product_id"],
                 quantity=item["quantity"],
                 unit_price=item["unit_price"],
-                subtotal=item["subtotal"]
+                subtotal=item["subtotal"],
+                product_name=item["product_name"],
+                cost_price=item["cost_price"]
+            ))
+            db.session.add(StockMovement(
+                product_id=item["product_id"],
+                movement_type="sale",
+                quantity=-item["quantity"],
+                note=f"Sale {new_sale.sale_number}",
+                created_at=new_sale.created_at,
+                business_id=user.business_id
             ))
 
         db.session.commit()
@@ -162,14 +175,16 @@ def create_sales():
             "message": "Sale created successfully",
             "sale_id": new_sale.id,
             "sale_number": new_sale.sale_number,
-            "total_amount": str(new_sale.total_amount),
+            "total_amount": float(new_sale.total_amount),
             "payment_method": new_sale.payment_method,
             "items": [
                 {
                     "product_id": item["product_id"],
                     "quantity": item["quantity"],
-                    "unit_price": str(item["unit_price"]),
-                    "subtotal": str(item["subtotal"])
+                    "unit_price": float(item["unit_price"]),
+                    "cost_price": float(item["cost_price"]),
+                    "product_name": item["product_name"],
+                    "subtotal": float(item["subtotal"])
                 }
                 for item in sale_items
             ]
@@ -209,13 +224,16 @@ def get_sales():
         sale_items = SaleItem.query.filter_by(
             sale_id=sale.id
         ).all()
+        mpesa_payment = MpesaPayment.query.filter_by(sale_id=sale.id).first()
 
         formatted_items = [
             {
                 "product_id": item.product_id,
+                "product_name": item.product_name,
                 "quantity": item.quantity,
-                "unit_price": str(item.unit_price),
-                "subtotal": str(item.subtotal)
+                "unit_price": float(item.unit_price),
+                "cost_price": float(item.cost_price),
+                "subtotal": float(item.subtotal)
             }
             for item in sale_items
         ]
@@ -223,9 +241,10 @@ def get_sales():
         sales_list.append({
             "sale_id": sale.id,
             "sale_number": sale.sale_number,
-            "total_amount": str(sale.total_amount),
+            "total_amount": float(sale.total_amount),
             "payment_method": sale.payment_method,
-            "created_at": sale.created_at.isoformat(),
+            "created_at": utc_iso(sale.created_at),
+            "mpesa_receipt_number": mpesa_payment.mpesa_receipt_number if mpesa_payment else None,
             "items": formatted_items
         })
 

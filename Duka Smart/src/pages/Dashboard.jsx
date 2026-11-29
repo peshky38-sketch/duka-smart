@@ -9,7 +9,7 @@ import { formatKES } from "../utils/formatMoney";
 import { productIcon, timeAgo } from "../utils/productIcon";
 
 const shortCode = (n) => "#" + n.replace("SALE-", "").slice(0, 5);
-const when = (iso) => new Date(iso + "Z");
+const when = (iso) => new Date(iso);
 const sameDay = (d, e) => d.toDateString() === e.toDateString();
 const sum = (list, key) => list.reduce((s, x) => s + x[key], 0);
 

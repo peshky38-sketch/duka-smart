@@ -13,7 +13,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 // builds the week, month and year figures from the real sales and expenses
 function buildData(shop) {
-  const when = (iso) => new Date(iso + "Z");
+  const when = (iso) => new Date(iso);
   const now = new Date();
   const buying = {};
   shop.products.forEach((p) => (buying[p.id] = p.buying));
@@ -22,7 +22,7 @@ function buildData(shop) {
     date: when(x.createdAt),
     total: x.total,
     payment: x.payment,
-    cost: x.items.reduce((sum, i) => sum + (buying[i.productId] || 0) * i.quantity, 0),
+    cost: x.items.reduce((sum, i) => sum + (i.costPrice ?? buying[i.productId] ?? 0) * i.quantity, 0),
     items: x.items,
   }));
   const expenses = shop.expenses.map((x) => ({ date: when(x.createdAt), amount: x.amount, category: x.category }));

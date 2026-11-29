@@ -19,6 +19,8 @@ Base URL: `http://127.0.0.1:5000`
 - `POST /api/register` – Register a user
 - `POST /api/login` – Log in
 - `GET /api/profile` – Get the logged-in user's profile
+- `PUT /api/profile` – Update profile details
+- `POST /api/profile/change-password` – Change password
 
 ### Products
 
@@ -61,18 +63,24 @@ Base URL: `http://127.0.0.1:5000`
 - `GET /api/reports/sales` – View sales reports
 - `GET /api/reports/profit` – View profit reports
 
+### M-Pesa
+
+- `POST /api/mpesa/stk-push` – Send a payment prompt for sale items
+- `GET /api/mpesa/status/<checkout_id>` – Check the prompt and sale status
+- `POST /api/mpesa/callback` – Receive Safaricom's callback
+
 ## Setup
 
-1. Clone the repository and navigate into `backend`.
-2. Create and activate a virtual environment.
-3. Install dependencies:
+1. Navigate into `backend`.
+2. Create and activate a virtual environment:
+
+   Linux/macOS: `python3 -m venv .venv && . .venv/bin/activate`
+
+3. Install dependencies (the checked-in requirements file is UTF-8):
 
    `pip install -r requirements.txt`
 
-4. Create a `.env` file containing:
-   - `SECRET_KEY`
-   - `JWT_SECRET_KEY`
-   - `DATABASE_URL` (PostgreSQL connection URL)
+4. Copy `.env.example` to `.env` and replace the placeholder values for `SECRET_KEY` and `JWT_SECRET_KEY` with different, long random secrets. Set `DATABASE_URL` if needed. SQLite is used by default; PostgreSQL URLs are also supported. The API refuses to start with missing or example signing secrets, preventing account creation from succeeding before token generation fails.
 
 5. Apply database migrations:
 
@@ -83,6 +91,8 @@ Base URL: `http://127.0.0.1:5000`
    `python run.py`
 
 The API will be available at `http://127.0.0.1:5000`.
+
+Run the backend API tests with `python -m unittest discover -s tests -v`.
 
 ## Authentication
 

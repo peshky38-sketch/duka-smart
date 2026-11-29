@@ -11,7 +11,7 @@ def create_category():
 
     current_user_id = get_jwt_identity()
 
-    user = User.query.get(int(current_user_id))
+    user = db.session.get(User, int(current_user_id))
 
     if user is None:
         return jsonify({
@@ -69,7 +69,7 @@ def get_categories():
 
     current_user_id = get_jwt_identity()
 
-    user = User.query.get(int(current_user_id))
+    user = db.session.get(User, int(current_user_id))
 
     if user is None:
         return jsonify({

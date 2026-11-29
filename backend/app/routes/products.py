@@ -48,6 +48,7 @@ def create_product():
     category_id = data.get("category")
     supplier_id = data.get("supplier")
     description = data.get("description")
+    barcode = data.get("barcode")
 
     # Check required fields
     if (
@@ -86,6 +87,11 @@ def create_product():
             }), 400
 
         description = description.strip()
+
+    if barcode is not None:
+        if not isinstance(barcode, str):
+            return jsonify({"error": "Barcode must be text"}), 400
+        barcode = barcode.strip() or None
 
     # Check prices
     if (
@@ -139,6 +145,12 @@ def create_product():
             "error": "A product with this SKU already exists"
         }), 409
 
+    if barcode and Product.query.filter(
+        func.lower(Product.barcode) == barcode.lower(),
+        Product.business_id == business_id
+    ).first():
+        return jsonify({"error": "A product with this barcode already exists"}), 409
+
     # Check if category belongs to this business
     category = Category.query.filter_by(
         id=category_id,
@@ -166,6 +178,7 @@ def create_product():
         product_name=entered_product_name,
         description=description,
         sku=entered_sku,
+        barcode=barcode,
         purchase_price=purchase_price,
         selling_price=selling_price,
         quantity=quantity,
@@ -191,6 +204,7 @@ def create_product():
         "id": new_product.id,
         "name": new_product.product_name,
         "sku": new_product.sku,
+        "barcode": new_product.barcode,
         "buying": float(new_product.purchase_price),
         "selling": float(new_product.selling_price),
         "quantity": new_product.quantity,
@@ -226,6 +240,7 @@ def get_products():
             "name": product.product_name,
             "description": product.description,
             "sku": product.sku,
+            "barcode": product.barcode,
             "buying": float(product.purchase_price),
             "selling": float(product.selling_price),
             "quantity": product.quantity,
@@ -303,6 +318,7 @@ def get_product(product_id):
         "name": product.product_name,
         "description": product.description,
         "sku": product.sku,
+        "barcode": product.barcode,
         "buying": float(product.purchase_price),
         "selling": float(product.selling_price),
         "quantity": product.quantity,
@@ -394,6 +410,19 @@ def update_product(product_id):
             description = description.strip()
 
         product.description = description
+
+    if "barcode" in data:
+        barcode = data["barcode"]
+        if barcode is not None and not isinstance(barcode, str):
+            return jsonify({"error": "Barcode must be text"}), 400
+        barcode = barcode.strip() or None if isinstance(barcode, str) else None
+        if barcode and Product.query.filter(
+            func.lower(Product.barcode) == barcode.lower(),
+            Product.business_id == user.business_id,
+            Product.id != product.id
+        ).first():
+            return jsonify({"error": "A product with this barcode already exists"}), 409
+        product.barcode = barcode
 
     # Update buying price
     if "buying" in data:

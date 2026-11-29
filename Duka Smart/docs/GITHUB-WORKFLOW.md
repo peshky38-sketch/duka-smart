@@ -44,7 +44,7 @@ Open a Pull Request on GitHub, ask a teammate to review, then merge.
 | SBRR-23 Expenses | `feature/SBRR-23-expenses` | `SBRR-23 Build expenses page` |
 | SBRR-24 Transaction history | `feature/SBRR-24-transactions` | `SBRR-24 Build transaction history page` |
 | SBRR-25 Reports | `feature/SBRR-25-reports` | `SBRR-25 Build reports with Chart.js` |
-| SBRR-26 Connect to backend | `feature/SBRR-26-api-integration` | `SBRR-26 Connect frontend to FastAPI` |
+| SBRR-26 Connect to backend | `feature/SBRR-26-api-integration` | `SBRR-26 Connect frontend to Flask API` |
 | Extras | `feature/profile-settings`, `feature/suppliers`, `feature/landing-page` | `Add profile and settings pages` and so on |
 
 Use the Jira key in the branch name and commit message so Jira links the work automatically.

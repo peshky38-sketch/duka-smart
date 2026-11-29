@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 
 from flask import Flask, jsonify
 from flask_cors import CORS
@@ -6,11 +7,12 @@ from flask_cors import CORS
 from app.extensions import db, migrate, jwt
 
 
-def create_app():
+def create_app(config=None):
     app = Flask(__name__)
 
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
     app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
+    app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=8)
 
     app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
         "DATABASE_URL",
@@ -18,6 +20,18 @@ def create_app():
     )
 
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+    app.config.update(config or {})
+
+    missing_secrets = [
+        key for key in ("SECRET_KEY", "JWT_SECRET_KEY")
+        if not app.config.get(key) or app.config[key].startswith("replace-with-")
+    ]
+    if missing_secrets:
+        raise RuntimeError(
+            "Configure non-placeholder values for "
+            + ", ".join(missing_secrets)
+            + " before starting the API"
+        )
 
     db.init_app(app)
     from app import models
@@ -49,7 +63,9 @@ def create_app():
             r"/api/*": {
                 "origins": [
                     "http://localhost:5173",
-                    "http://localhost:5174"
+                    "http://localhost:5174",
+                    "http://127.0.0.1:5173",
+                    "http://127.0.0.1:5174"
                 ]
             }
         }

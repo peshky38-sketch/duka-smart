@@ -118,7 +118,14 @@ export async function loadShop() {
     get("/api/expenses"),
   ]);
   const categories = c.categories.map((x) => ({ id: x.id, name: x.category_name }));
-  const suppliers = s.suppliers.map((x) => ({ id: x.id, name: x.supplier_name }));
+  const suppliers = s.suppliers.map((x) => ({
+    id: x.id,
+    name: x.supplier_name,
+    supplier_name: x.supplier_name,
+    phone_number: x.phone_number || "",
+    email: x.email || "",
+    address: x.address || "",
+  }));
   const catName = (id) => (categories.find((x) => x.id === id) || {}).name || "";
   const supName = (id) => (suppliers.find((x) => x.id === id) || {}).name || "";
 
@@ -126,6 +133,7 @@ export async function loadShop() {
     id: x.id,
     name: x.name,
     sku: x.sku,
+    barcode: x.barcode || "",
     description: x.description || "",
     buying: x.buying,
     selling: x.selling,
@@ -138,18 +146,25 @@ export async function loadShop() {
   }));
 
   const nameOf = (id) => (products.find((x) => x.id === id) || { name: "Deleted product" }).name;
+  const utcIso = (value) => {
+    if (!value) return value;
+    return /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : value + "Z";
+  };
   const sales = sa
     .map((x) => ({
       id: x.sale_id,
       number: x.sale_number,
       total: Number(x.total_amount),
       payment: x.payment_method,
-      createdAt: x.created_at,
+      createdAt: utcIso(x.created_at),
+      mpesaReceiptNumber: x.mpesa_receipt_number || "",
       items: x.items.map((i) => ({
         productId: i.product_id,
-        name: nameOf(i.product_id),
+        name: i.product_name || nameOf(i.product_id),
+        description: (products.find((product) => product.id === i.product_id) || {}).description || "",
         quantity: i.quantity,
         unitPrice: Number(i.unit_price),
+        costPrice: Number(i.cost_price ?? 0),
         subtotal: Number(i.subtotal),
       })),
     }))
@@ -162,7 +177,7 @@ export async function loadShop() {
     category: x.category,
     payment: x.payment_method,
     note: x.note || "",
-    createdAt: x.created_at,
+    createdAt: utcIso(x.date || x.created_at),
   }));
 
   return { products, categories, suppliers, sales, expenses };
@@ -176,15 +191,6 @@ export async function ensureCategory(name, categories) {
   return created.category.id;
 }
 
-export async function ensureSupplier(name, suppliers) {
-  const found = suppliers.find((s) => s.name.toLowerCase() === name.trim().toLowerCase());
-  if (found) return found.id;
-  // the backend needs a phone number that is different for every supplier (the form
-  // does not ask for one yet) and crashes if the address is left out, so both are sent
-  const created = await post("/api/suppliers", { supplier_name: name.trim(), phone_number: "not given " + Date.now(), address: "" });
-  return created.supplier.id;
-}
-
 // ----- profile and M-Pesa -----
 
 export const getProfile = () => get("/api/profile");
@@ -196,5 +202,5 @@ export async function saveProfile(changes) {
 }
 
 // sends a payment prompt to the customer's phone; gives back an id to check later
-export const mpesaPush = (phone, amount) => post("/api/mpesa/stk-push", { phone, amount });
+export const mpesaPush = (phone, items) => post("/api/mpesa/stk-push", { phone, items });
 export const mpesaStatus = (id) => get("/api/mpesa/status/" + encodeURIComponent(id));

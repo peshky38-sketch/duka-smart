@@ -1,36 +1,33 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import TopNav from "../components/TopNav";
 import Status from "../components/Status";
 import { Icon } from "../components/Icons";
 import { useToast } from "../components/Toast";
-import { get, post } from "../api";
+import { post } from "../api";
+import { useShop } from "../useShop";
+import { getUser } from "../api";
+import { reorderMessage, whatsappLink } from "../whatsapp";
 
 function Suppliers() {
   const toast = useToast();
+  const shop = useShop();
   const [params] = useSearchParams();
-  const [list, setList] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [search, setSearch] = useState(params.get("q") || "");
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ supplier_name: "", phone_number: "", email: "", address: "" });
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(null);
+  const [quantities, setQuantities] = useState({});
+  const list = shop.suppliers;
+  const lowStock = shop.products.filter((p) => p.quantity <= p.threshold);
 
-  const load = useCallback(async () => {
-    try {
-      const d = await get("/api/suppliers");
-      setList(d.suppliers || []);
-      setError("");
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (!shop.loading && selectedIds === null) {
+      setSelectedIds(lowStock.map((p) => p.id));
     }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
+  }, [shop.loading, lowStock.length, selectedIds]);
 
   async function save(e) {
     e.preventDefault();
@@ -47,7 +44,7 @@ function Suppliers() {
         email: form.email.trim() || undefined,
         address: form.address.trim(),
       });
-      await load();
+      await shop.reload();
       setShowForm(false);
       setForm({ supplier_name: "", phone_number: "", email: "", address: "" });
       toast("Supplier added");
@@ -58,8 +55,21 @@ function Suppliers() {
     }
   }
 
-  const shown = list.filter((s) => (s.supplier_name + " " + (s.phone_number || "")).toLowerCase().includes(search.toLowerCase()));
-  const waLink = (phone) => "https://wa.me/" + String(phone || "").replace(/\D/g, "").replace(/^0/, "254");
+  const shown = list.filter((s) => (s.name + " " + s.phone_number).toLowerCase().includes(search.toLowerCase()));
+  const selectedSupplier = list.find((s) => s.id === Number(form.supplier_id));
+  const orderItems = lowStock
+    .filter((p) => selectedIds?.includes(p.id))
+    .map((p) => ({
+      name: p.name,
+      qty: Number(quantities[p.id] ?? Math.max(1, p.threshold * 2 - p.quantity)),
+    }))
+    .filter((item) => Number.isInteger(item.qty) && item.qty > 0);
+  const orderLink = selectedSupplier?.phone_number && orderItems.length
+    ? whatsappLink(
+      selectedSupplier.phone_number,
+      reorderMessage(getUser().business || "Our shop", selectedSupplier.name, orderItems),
+    )
+    : "";
 
   return (
     <div className="dash">
@@ -75,7 +85,55 @@ function Suppliers() {
           </div>
         </div>
 
-        <Status loading={loading} error={error} />
+        <Status loading={shop.loading} error={shop.error} />
+
+        <section className="card2 inv-panel" style={{ padding: 20, marginBottom: 18 }}>
+          <h2>Reorder low-stock items</h2>
+          {lowStock.length === 0 ? (
+            <p className="empty2">There are no products at or below their reorder level.</p>
+          ) : (
+            <>
+              {list.length === 0 && <p className="empty2">Add a supplier first to prepare a reorder.</p>}
+              <label htmlFor="reorder-supplier">Supplier</label>
+              <select
+                id="reorder-supplier"
+                value={form.supplier_id || ""}
+                onChange={(e) => setForm({ ...form, supplier_id: e.target.value })}
+              >
+                <option value="">Choose a supplier</option>
+                {list.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+              </select>
+              <div className="reorder-items">
+                {lowStock.map((product) => (
+                  <label key={product.id} className="reorder-item">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds?.includes(product.id) || false}
+                      onChange={(e) => setSelectedIds((ids) => e.target.checked
+                        ? [...(ids || []), product.id]
+                        : (ids || []).filter((id) => id !== product.id))}
+                    />
+                    <span>{product.name} ({product.quantity} left)</span>
+                    <input
+                      aria-label={`Order quantity for ${product.name}`}
+                      type="number"
+                      min="1"
+                      value={quantities[product.id] ?? Math.max(1, product.threshold * 2 - product.quantity)}
+                      onChange={(e) => setQuantities({ ...quantities, [product.id]: e.target.value })}
+                    />
+                  </label>
+                ))}
+              </div>
+              {orderLink ? (
+                <a className="solid-btn" href={orderLink} target="_blank" rel="noreferrer">Send list on WhatsApp</a>
+              ) : (
+                <button className="solid-btn" type="button" disabled>
+                  Choose a supplier with a phone and select items
+                </button>
+              )}
+            </>
+          )}
+        </section>
 
         <div className="card2 inv-panel">
           <div className="inv-bar">
@@ -91,15 +149,15 @@ function Suppliers() {
             <tbody>
               {shown.map((s) => (
                 <tr key={s.id}>
-                  <td><div className="pcell"><span className="emoji-tile">🚚</span><div><b>{s.supplier_name}</b><small>{s.email || ""}</small></div></div></td>
-                  <td className="hide-m">{s.phone_number && !s.phone_number.startsWith("not given") ? s.phone_number : "-"}</td>
+                  <td><div className="pcell"><span className="emoji-tile">🚚</span><div><b>{s.name}</b><small>{s.email || ""}</small></div></div></td>
+                  <td className="hide-m">{s.phone_number || "-"}</td>
                   <td className="hide-m">{s.address || "-"}</td>
-                  <td>{s.phone_number && !s.phone_number.startsWith("not given") && <a className="link-sm" href={waLink(s.phone_number)} target="_blank" rel="noreferrer">WhatsApp</a>}</td>
+                  <td>{s.phone_number && <a className="link-sm" href={whatsappLink(s.phone_number, `Hello ${s.name}`)} target="_blank" rel="noreferrer">WhatsApp</a>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {!loading && shown.length === 0 && <p className="empty2">{list.length === 0 ? "No suppliers yet. Add one, or type a new supplier when adding a product." : "No suppliers match."}</p>}
+          {!shop.loading && shown.length === 0 && <p className="empty2">{list.length === 0 ? "No suppliers yet. Add one before adding a product." : "No suppliers match."}</p>}
         </div>
       </main>
 

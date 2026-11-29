@@ -1,4 +1,6 @@
-# DukaSmart frontend
+# Legacy frontend scaffold
+
+This directory is an older static React scaffold and is not the application served by the project. Use [`Duka Smart/`](../Duka%20Smart/) for the active React/Vite frontend and its test suite.
 
 Pages and components for the DukaSmart web app (React). The React setup itself (package.json, router) is still to come, so for now this folder only has `src/`.
 

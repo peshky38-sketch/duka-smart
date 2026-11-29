@@ -7,13 +7,14 @@ import Status from "../components/Status";
 import PayIcon from "../components/PayIcon";
 import { useShop } from "../useShop";
 import { formatKES } from "../utils/formatMoney";
+import { downloadCsv as saveCsv } from "../utils";
 import "./Dashboard.css";
 import "./Transactions.css";
 
 function Transactions() {
   const shop = useShop();
   // sales are money coming in, expenses are money going out
-  const when = (iso) => new Date(iso + "Z");
+  const when = (iso) => new Date(iso);
   const transactions = [
     ...shop.sales.map((x) => ({
       id: "s" + x.id,
@@ -74,17 +75,11 @@ function Transactions() {
   const start = (currentPage - 1) * perPage;
   const pageRows = shown.slice(start, start + perPage);
 
-  function downloadCsv() {
-    let csv = "Date,Time,Type,Reference,Description,Payment,Amount\n";
-    shown.forEach((t) => {
-      csv += [t.date, t.time, t.type, t.ref, '"' + t.description + '"', t.payment, t.amount].join(",") + "\n";
-    });
-
-    const blob = new Blob([csv], { type: "text/csv" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "transactions.csv";
-    link.click();
+  function exportCsv() {
+    saveCsv("transactions.csv", [
+      ["Date", "Time", "Type", "Reference", "Description", "Payment", "Amount"],
+      ...shown.map((t) => [t.date, t.time, t.type, t.ref, t.description, t.payment, t.amount]),
+    ]);
   }
 
   function clearFilters() {
@@ -110,7 +105,7 @@ function Transactions() {
             <h1>Transactions</h1>
             <p className="dash-sub">Every sale and expense in one place</p>
           </div>
-          <button className="csv-btn" onClick={downloadCsv}>Download CSV</button>
+          <button className="csv-btn" onClick={exportCsv}>Download CSV</button>
         </div>
 
         <div className="stat-grid trans-stats">

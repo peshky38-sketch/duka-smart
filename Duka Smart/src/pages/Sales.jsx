@@ -46,7 +46,7 @@ function Sales() {
   const shown = products.filter((p) => {
     if (category !== "All" && p.category !== category) return false;
     const q = search.toLowerCase();
-    return p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
+    return p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.barcode?.toLowerCase().includes(q);
   });
 
   const qtyInCart = (id) => (cart.find((i) => i.id === id) || { qty: 0 }).qty;
@@ -71,7 +71,7 @@ function Sales() {
   // a scanned barcode adds the product whose SKU matches
   function onScanned(code) {
     setScanning(false);
-    const p = products.find((x) => x.sku.toLowerCase() === code.toLowerCase());
+    const p = products.find((x) => x.sku.toLowerCase() === code.toLowerCase() || x.barcode?.toLowerCase() === code.toLowerCase());
     if (p) {
       addToCart(p);
       toast(p.name + " added");
@@ -134,7 +134,7 @@ function Sales() {
     }
     setSaving(true);
     try {
-      const sent = await mpesaPush(phone, total);
+      const sent = await mpesaPush(phone, cart.map((i) => ({ product_id: i.id, quantity: i.qty })));
       setMpesa({ id: sent.checkout_request_id, status: "waiting", message: "" });
     } catch (err) {
       toast(err.message, "error");
@@ -155,6 +155,7 @@ function Sales() {
         total,
         payment,
         items: cart,
+        mpesaReceipt: "",
         change: payment === "Cash" && received !== "" ? change : null,
         time: new Date(),
       });
@@ -170,8 +171,6 @@ function Sales() {
   }
 
   // while a prompt is waiting, ask every 3 seconds whether the customer has paid (gives up after 90 seconds)
-  const recordRef = useRef(recordSale);
-  recordRef.current = recordSale;
   const waitingId = mpesa && mpesa.status === "waiting" ? mpesa.id : null;
   useEffect(() => {
     if (!waitingId) return;
@@ -182,8 +181,24 @@ function Sales() {
         const r = await mpesaStatus(waitingId);
         if (r.state === "paid") {
           clearInterval(timer);
+          const updatedShop = await shop.reload();
+          const paidSale = updatedShop?.sales.find((sale) => sale.id === r.sale_id);
           setMpesa(null);
-          recordRef.current();
+          if (!paidSale) {
+            toast("Payment was received, but the sale could not be loaded. Refresh Transactions to verify it.", "error");
+            return;
+          }
+          setReceipt({
+            number: paidSale.number,
+            total: paidSale.total,
+            payment: "M-Pesa",
+            items: cart,
+            mpesaReceipt: r.receipt || "",
+            change: null,
+            time: new Date(paidSale.createdAt),
+          });
+          setCart([]);
+          toast("M-Pesa payment received · " + formatKES(paidSale.total));
         } else if (r.state === "failed") {
           clearInterval(timer);
           setMpesa({ id: waitingId, status: "failed", message: r.message });
@@ -377,6 +392,7 @@ function Sales() {
               ))}
             </div>
             <div className="r-total"><span>Total</span><strong>{formatKES(receipt.total)}</strong></div>
+            {receipt.mpesaReceipt && <div className="change">M-Pesa receipt <b>{receipt.mpesaReceipt}</b></div>}
             {receipt.change !== null && receipt.change >= 0 && <div className="change">Give back <b>{formatKES(receipt.change)}</b></div>}
             <div className="modal-buttons">
               <button className="cancel-btn" onClick={() => window.print()}>Print</button>

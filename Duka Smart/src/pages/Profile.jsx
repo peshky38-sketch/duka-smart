@@ -6,7 +6,7 @@ import PageSkeleton from "../components/PageSkeleton";
 import Status from "../components/Status";
 import { useToast } from "../components/Toast";
 import { useShop } from "../useShop";
-import { getUser, getProfile, logout, rememberProfile, saveProfile } from "../api";
+import { getUser, getProfile, logout, rememberProfile, saveProfile, post } from "../api";
 import { formatKES } from "../utils/formatMoney";
 import "./Dashboard.css";
 import "./Inventory.css";
@@ -47,6 +47,11 @@ function Profile() {
   const [info, setInfo] = useState({ email: "", currency: "" });
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordMessage, setPasswordMessage] = useState("");
 
   // fresh details from the server
   useEffect(() => {
@@ -109,6 +114,35 @@ function Profile() {
       toast("Profile saved");
     } catch (err) {
       setFormError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handlePasswordChange(e) {
+    e.preventDefault();
+    setPasswordError("");
+    setPasswordMessage("");
+    if (newPassword.length < 8) {
+      setPasswordError("New password must be at least 8 characters");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New passwords do not match");
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await post("/api/profile/change-password", {
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordMessage(result.message);
+    } catch (err) {
+      setPasswordError(err.message);
     } finally {
       setBusy(false);
     }
@@ -189,6 +223,29 @@ function Profile() {
           {formError && <p className="auth-error">{formError}</p>}
           <div className="modal-buttons">
             <button type="submit" className="add-btn" disabled={busy}>{busy ? "Saving..." : "Save changes"}</button>
+          </div>
+        </form>
+
+        <form className="panel profile-details" onSubmit={handlePasswordChange}>
+          <h2>Change password</h2>
+          <div className="profile-fields">
+            <div>
+              <label htmlFor="current-password">Current password</label>
+              <input id="current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+            </div>
+            <div>
+              <label htmlFor="new-password">New password</label>
+              <input id="new-password" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+            </div>
+            <div>
+              <label htmlFor="confirm-password">Confirm new password</label>
+              <input id="confirm-password" type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+            </div>
+          </div>
+          {passwordError && <p className="auth-error" role="alert">{passwordError}</p>}
+          {passwordMessage && <p className="form-success" role="status">{passwordMessage}</p>}
+          <div className="modal-buttons">
+            <button type="submit" className="add-btn" disabled={busy}>Change password</button>
           </div>
         </form>
       </main>

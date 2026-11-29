@@ -6,17 +6,21 @@
   "scripts": {
     "dev": "vite --port 5173",
     "build": "vite build",
+    "test": "vitest run",
+    "test:e2e": "node e2e/flask.e2e.cjs",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@zxing/browser": "^0.1.5",
+    "@zxing/library": "^0.21.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0",
-    "@zxing/browser": "^0.1.5",
-    "@zxing/library": "^0.21.3"
+    "react-router-dom": "^6.28.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.11"
+    "playwright": "^1.65.1",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.9"
   }
 }

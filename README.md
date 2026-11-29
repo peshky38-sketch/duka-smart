@@ -133,54 +133,49 @@ The proposed database will contain the following tables:
 
 Each business record will be associated with its owner to ensure that users can only access authorized information.
 
-## 8. Planned API Endpoints
+## 8. API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/auth/register` | Register a new user |
-| POST | `/api/auth/login` | Authenticate a user |
+| POST | `/api/register` | Register a new user |
+| POST | `/api/login` | Authenticate a user |
+| GET / PUT | `/api/profile` | Read or update the logged-in user's profile |
+| POST | `/api/profile/change-password` | Change the logged-in user's password |
 | GET | `/api/products` | Retrieve all products |
 | POST | `/api/products` | Add a product |
 | GET | `/api/products/<id>` | Retrieve a specific product |
-| PATCH | `/api/products/<id>` | Update product information |
+| PUT | `/api/products/<id>` | Update product information |
 | DELETE | `/api/products/<id>` | Delete a product |
 | GET | `/api/sales` | Retrieve sales records |
 | POST | `/api/sales` | Record a sale |
 | GET | `/api/expenses` | Retrieve expenses |
 | POST | `/api/expenses` | Record an expense |
-| GET | `/api/dashboard/summary` | Retrieve dashboard statistics |
-
-*Note: These are planned endpoints and will be updated as development progresses.*
+| PUT / PATCH | `/api/expenses/<id>` | Update an expense |
+| DELETE | `/api/expenses/<id>` | Delete an expense |
+| GET | `/api/dashboard/stats` | Retrieve dashboard statistics |
+| GET | `/api/reports/profit` | Retrieve profit figures |
+| POST / GET | `/api/mpesa/stk-push`, `/api/mpesa/status/<id>` | Start and check an M-Pesa payment |
 
 ## 9. Project Structure
 
 ```text
 dukasmart/
-│
-├── frontend/
-│   ├── public/
+├── Duka Smart/             # Active React + Vite application
 │   ├── src/
 │   │   ├── components/
 │   │   ├── pages/
-│   │   ├── services/
-│   │   └── App.jsx
+│   │   ├── api.js
+│   │   └── main.jsx
 │   └── package.json
-│
 ├── backend/
 │   ├── app/
 │   │   ├── models/
 │   │   ├── routes/
-│   │   ├── services/
 │   │   └── __init__.py
-│   │
+│   ├── migrations/
 │   ├── tests/
-│   ├── config.py
 │   ├── requirements.txt
 │   └── run.py
-│
-├── docs/
-│   └── DukaSmart_Project_Proposal.docx
-│
 ├── .gitignore
 └── README.md
 ```
@@ -193,7 +188,6 @@ Ensure you have the following installed:
 
 - Python 3.
 - Node.js and npm.
-- PostgreSQL.
 - Git.
 
 ### Step 1: Clone the repository
@@ -212,9 +206,12 @@ cd backend
 
 python3 -m venv .venv
 
-source .venv/Scripts/activate
+source .venv/bin/activate
 
 pip install -r requirements.txt
+cp .env.example .env
+flask --app run.py db upgrade
+python run.py
 ```
 
 ### Step 3: Set up the frontend
@@ -222,14 +219,17 @@ pip install -r requirements.txt
 Open another terminal:
 
 ```bash
-cd frontend
+cd "Duka Smart"
 
-npm install
+npm ci
 
 npm run dev
 ```
 
-*Note: These commands assume the React and Flask application files have been created.*
+In another terminal, run the frontend checks with `npm test` and `npm run build`.
+Run backend tests from `backend/` with `python -m unittest discover -s tests -v`.
+
+SQLite is used by default. Set `DATABASE_URL` in `backend/.env` to use PostgreSQL instead.
 
 ## 11. Environment Variables
 
@@ -238,9 +238,9 @@ The application will use environment variables to protect sensitive configuratio
 Example `.env` file:
 
 ```env
-FLASK_ENV=development
+SECRET_KEY=replace-with-a-long-random-secret
+JWT_SECRET_KEY=replace-with-a-different-long-random-secret
 DATABASE_URL=postgresql://username:password@localhost:5432/dukasmart
-JWT_SECRET_KEY=your-secret-key
 ```
 
 Never commit your actual `.env` file, database passwords or secret keys to GitHub.

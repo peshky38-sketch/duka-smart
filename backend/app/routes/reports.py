@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from app.extensions import db
-from app.models import User, Sale, SaleItem, Product, Expense
+from app.models import User, Sale, SaleItem, Expense
 from decimal import Decimal
 
 reports = Blueprint("reports", __name__)
@@ -81,15 +81,7 @@ def profit_report():
         ).all()
 
         for item in sale_items:
-            product = Product.query.filter_by(
-                id=item.product_id,
-                business_id=business_id
-            ).first()
-
-            if product:
-                total_cost += (
-                    Decimal(str(product.purchase_price)) * item.quantity
-                )
+            total_cost += Decimal(str(item.cost_price)) * item.quantity
 
     for expense in expenses:
         total_expenses += Decimal(str(expense.amount))

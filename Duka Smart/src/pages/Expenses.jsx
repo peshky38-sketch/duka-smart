@@ -2,20 +2,20 @@ import { useState } from "react";
 import TopNav from "../components/TopNav";
 import Footer from "../components/Footer";
 import PageSkeleton from "../components/PageSkeleton";
-import { Select, ComboInput } from "../components/Select";
+import { Select } from "../components/Select";
 import Status from "../components/Status";
 import PayIcon from "../components/PayIcon";
 import { useShop } from "../useShop";
 import { useToast } from "../components/Toast";
-import { del, post } from "../api";
+import { del, post, put } from "../api";
 import { formatKES } from "../utils/formatMoney";
+import { downloadCsv as saveCsv } from "../utils";
 import "./Dashboard.css";
 import "./Expenses.css";
 
 function Expenses() {
   const { expenses: raw, loading, error, reload } = useShop();
-  // the pages show a plain date, the backend sends a timestamp in UTC
-  const expenses = raw.map((x) => ({ ...x, date: new Date(x.createdAt + "Z").toLocaleDateString("en-CA") }));
+  const expenses = raw.map((x) => ({ ...x, date: new Date(x.createdAt).toLocaleDateString("en-CA") }));
   const [saving, setSaving] = useState(false);
   const toast = useToast();
 
@@ -24,13 +24,39 @@ function Expenses() {
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(new Date().toLocaleDateString("en-CA"));
   const [category, setCategory] = useState("Stock");
   const [payment, setPayment] = useState("Cash");
   const [note, setNote] = useState("");
   const [formError, setError] = useState("");
   const [filter, setFilter] = useState("all");
+  const [editingId, setEditingId] = useState(null);
 
-  async function handleAdd(e) {
+  function openAdd() {
+    setEditingId(null);
+    setName("");
+    setAmount("");
+    setDate(new Date().toLocaleDateString("en-CA"));
+    setCategory("Stock");
+    setPayment("Cash");
+    setNote("");
+    setError("");
+    setShowForm(true);
+  }
+
+  function openEdit(expense) {
+    setEditingId(expense.id);
+    setName(expense.name);
+    setAmount(String(expense.amount));
+    setDate(expense.date);
+    setCategory(expense.category);
+    setPayment(expense.payment);
+    setNote(expense.note);
+    setError("");
+    setShowForm(true);
+  }
+
+  async function handleSave(e) {
     e.preventDefault();
 
     if (!name || !amount) {
@@ -44,18 +70,22 @@ function Expenses() {
 
     setSaving(true);
     try {
-      await post("/api/expenses", {
+      const body = {
         expense_name: name,
         amount: Number(amount),
         category: category,
         payment_method: payment,
         note: note,
-      });
+        date,
+      };
+      if (editingId) await put("/api/expenses/" + editingId, body);
+      else await post("/api/expenses", body);
       await reload();
-      toast("Expense added");
+      toast(editingId ? "Expense updated" : "Expense added");
       setName("");
       setAmount("");
       setNote("");
+      setEditingId(null);
       setError("");
       setShowForm(false);
     } catch (err) {
@@ -78,7 +108,12 @@ function Expenses() {
 
   const shown = expenses.filter((e) => filter === "all" || e.category === filter);
 
-  const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const now = new Date();
+  const monthExpenses = expenses.filter((e) => {
+    const expenseDate = new Date(e.createdAt);
+    return expenseDate.getFullYear() === now.getFullYear() && expenseDate.getMonth() === now.getMonth();
+  });
+  const total = monthExpenses.reduce((sum, e) => sum + e.amount, 0);
 
   // work out which category we spend the most on
   const totals = {};
@@ -108,9 +143,15 @@ function Expenses() {
             <h1>Expenses</h1>
             <p className="dash-sub">Keep track of what your shop spends</p>
           </div>
-          <button className="add-btn" onClick={() => setShowForm(!showForm)}>
-            {showForm ? "Close" : "+ Add expense"}
-          </button>
+          <div className="page-actions">
+            <button className="csv-btn" onClick={() => saveCsv("expenses.csv", [
+              ["Date", "Expense", "Category", "Payment", "Amount", "Note"],
+              ...shown.map((e) => [e.date, e.name, e.category, e.payment, e.amount, e.note || ""]),
+            ])}>Export CSV</button>
+            <button className="add-btn" onClick={() => showForm ? setShowForm(false) : openAdd()}>
+              {showForm ? "Close" : "+ Add expense"}
+            </button>
+          </div>
         </div>
 
         <div className="stat-grid expense-stats">
@@ -129,8 +170,8 @@ function Expenses() {
         </div>
 
         {showForm && (
-          <form className="panel expense-form" onSubmit={handleAdd}>
-            <h2>New expense</h2>
+          <form className="panel expense-form" onSubmit={handleSave}>
+            <h2>{editingId ? "Edit expense" : "New expense"}</h2>
             <div className="expense-fields">
               <div>
                 <label>What was it for?</label>
@@ -149,6 +190,10 @@ function Expenses() {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                 />
+              </div>
+              <div>
+                <label>Date</label>
+                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
               </div>
               <div>
                 <label>Category</label>
@@ -170,7 +215,7 @@ function Expenses() {
 
             {formError && <p className="form-error">{formError}</p>}
 
-            <button type="submit" className="add-btn" disabled={saving}>{saving ? "Saving..." : "Save expense"}</button>
+            <button type="submit" className="add-btn" disabled={saving}>{saving ? "Saving..." : editingId ? "Save changes" : "Save expense"}</button>
           </form>
         )}
 
@@ -203,6 +248,7 @@ function Expenses() {
                   <td data-label="Date">{e.date}</td>
                   <td data-label="Amount">{formatKES(e.amount)}</td>
                   <td data-label="" className="row-actions">
+                    <button onClick={() => openEdit(e)}>Edit</button>
                     <button onClick={() => handleDelete(e.id)}>Delete</button>
                   </td>
                 </tr>

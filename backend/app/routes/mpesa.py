@@ -15,7 +15,7 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import User, Product, Sale, SaleItem, MpesaPayment
+from app.models import User, Product, Sale, SaleItem, MpesaPayment, StockMovement
 
 
 mpesa = Blueprint("mpesa", __name__)
@@ -263,10 +263,20 @@ def _create_sale(payment):
             product_id=product.id,
             quantity=item["quantity"],
             unit_price=Decimal(item["unit_price"]),
-            subtotal=Decimal(item["subtotal"])
+            subtotal=Decimal(item["subtotal"]),
+            product_name=product.product_name,
+            cost_price=Decimal(str(product.purchase_price))
         )
 
         db.session.add(sale_item)
+        db.session.add(StockMovement(
+            product_id=product.id,
+            movement_type="sale",
+            quantity=-item["quantity"],
+            note=f"Sale {sale.sale_number}",
+            created_at=sale.created_at,
+            business_id=payment.business_id
+        ))
 
     payment.sale_id = sale.id
 
@@ -652,6 +662,7 @@ def stk_status(checkout_id):
         return jsonify({
             "state": "paid",
             "sale_id": payment.sale_id,
+            "receipt": payment.mpesa_receipt_number,
             "message": "Payment received"
         }), 200
 
@@ -700,6 +711,7 @@ def stk_status(checkout_id):
         return jsonify({
             "state": "paid",
             "sale_id": payment.sale_id,
+            "receipt": payment.mpesa_receipt_number,
             "message": "Payment received"
         }), 200
 

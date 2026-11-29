@@ -6,6 +6,7 @@ class Product(db.Model):
     product_name = db.Column(db.String, nullable=False)
     description = db.Column(db.String, nullable=True)
     sku = db.Column(db.String, nullable=False)
+    barcode = db.Column(db.String, nullable=True)
     purchase_price = db.Column(db.Numeric, nullable=False)
     selling_price = db.Column(db.Numeric, nullable=False)
     quantity = db.Column(db.Integer, nullable=False)

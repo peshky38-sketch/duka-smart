@@ -6,6 +6,7 @@ from app.extensions import db
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone
 from sqlalchemy.exc import SQLAlchemyError
+from app.utils import parse_business_datetime, utc_iso
 
 expenses = Blueprint("expenses", __name__)
 
@@ -28,11 +29,12 @@ def expense_to_dict(expense):
     return {
         "id": expense.id,
         "expense_name": expense.expense_name,
-        "amount": str(expense.amount),
+        "amount": float(expense.amount),
         "category": expense.category,
         "payment_method": expense.payment_method,
         "note": expense.note,
-        "created_at": expense.created_at.isoformat(),
+        "created_at": utc_iso(expense.created_at),
+        "date": utc_iso(expense.created_at),
         "business_id": expense.business_id
     }
 
@@ -76,6 +78,7 @@ def create_expense():
     category = data.get("category")
     payment_method = data.get("payment_method")
     note = data.get("note")
+    expense_date = data.get("date")
 
     if (
         not isinstance(expense_name, str)
@@ -100,13 +103,17 @@ def create_expense():
     if note is not None and not isinstance(note, str):
         return jsonify({"error": "Note must be a string"}), 400
 
+    created_at = parse_business_datetime(expense_date) if expense_date is not None else datetime.now(timezone.utc).replace(tzinfo=None)
+    if created_at is None:
+        return jsonify({"error": "Enter a valid expense date"}), 400
+
     new_expense = Expense(
         expense_name=expense_name.strip(),
         amount=unit_expense,
         category=category.strip(),
         payment_method=payment_method.strip(),
         note=note.strip() if note and note.strip() else None,
-        created_at=datetime.now(timezone.utc).replace(tzinfo=None),
+        created_at=created_at,
         business_id=business_id
     )
 
@@ -180,7 +187,7 @@ def get_expense(expense_id):
     }), 200
 
 
-@expenses.put("/api/expenses/<int:expense_id>")
+@expenses.route("/api/expenses/<int:expense_id>", methods=["PUT", "PATCH"])
 @jwt_required()
 def update_expense(expense_id):
 
@@ -210,7 +217,8 @@ def update_expense(expense_id):
         "amount",
         "category",
         "payment_method",
-        "note"
+        "note",
+        "date"
     }
 
     if not set(data.keys()).issubset(allowed_fields):
@@ -255,6 +263,12 @@ def update_expense(expense_id):
             return jsonify({"error": "Note must be a string"}), 400
 
         expense.note = value.strip() if value and value.strip() else None
+
+    if "date" in data:
+        created_at = parse_business_datetime(data["date"])
+        if created_at is None:
+            return jsonify({"error": "Enter a valid expense date"}), 400
+        expense.created_at = created_at
 
     try:
         db.session.commit()

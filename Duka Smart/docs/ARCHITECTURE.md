@@ -10,7 +10,7 @@ Client-server architecture from section 6 of the project document, with the extr
 | Part | Role |
 |---|---|
 | React frontend | All screens, runs in the browser on a phone or computer |
-| FastAPI REST API | Business rules, authentication (JWT), talks to the database |
+| Flask REST API | Business rules, authentication (JWT), talks to the database |
 | SQLAlchemy + PostgreSQL | Stores users, products, sales, expenses, suppliers and payments |
 | Safaricom Daraja | Sends the M-Pesa payment prompt and reports the result |
 | Open Food Facts | Free product database used to fill in details from a barcode |
@@ -32,7 +32,7 @@ The sale is only saved after the payment is confirmed.
 ![M-Pesa payment](diagrams/04-mpesa-payment.png)
 
 ## 5. How the frontend is organised
-Pages never call the backend directly. They use `AppContext`, which either serves demo data or calls the API depending on `VITE_USE_API`.
+The running frontend starts at `src/main.jsx`. Screens use `useShop()` and the shared `src/api.js` request helpers to load and update data from Flask.
 
 ![Frontend structure](diagrams/05-frontend-structure.png)
 
@@ -40,7 +40,7 @@ Pages never call the backend directly. They use `AppContext`, which either serve
 | Layer | Technology |
 |---|---|
 | Frontend | React 18, Vite, React Router, Chart.js (react-chartjs-2), plain CSS with light/dark variables |
-| Backend | Python, FastAPI, SQLAlchemy, JWT authentication |
+| Backend | Python, Flask, Flask-SQLAlchemy, JWT authentication |
 | Database | PostgreSQL |
 | External services | Safaricom Daraja (M-Pesa Express), Open Food Facts |
 | Tools | Git and GitHub, Postman (API tests), Vitest (frontend tests), Jira |

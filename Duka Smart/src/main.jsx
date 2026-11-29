@@ -17,6 +17,7 @@ import Settings from "./pages/Settings";
 import Landing from "./pages/Landing";
 import Suppliers from "./pages/Suppliers";
 import LowStock from "./pages/LowStock";
+import NotFound from "./pages/NotFound";
 import { ToastProvider } from "./components/Toast";
 import "./styles.css";
 // pages after login are only for signed-in users
@@ -48,7 +49,7 @@ createRoot(document.getElementById("root")).render(
       <Route path="/settings" element={<Private><Settings /></Private>} />
       <Route path="/suppliers" element={<Private><Suppliers /></Private>} />
       <Route path="/low-stock" element={<Private><LowStock /></Private>} />
-      <Route path="*" element={<Navigate to={isLoggedIn() ? "/dashboard" : "/"} replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   </BrowserRouter>
   </ToastProvider>

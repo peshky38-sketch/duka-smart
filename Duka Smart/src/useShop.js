@@ -17,6 +17,7 @@ export function useShop() {
       first.current = false;
       setShop(data);
       setError("");
+      return data;
     } catch (e) {
       setError(e.message);
     } finally {

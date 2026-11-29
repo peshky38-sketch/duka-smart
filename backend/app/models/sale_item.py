@@ -8,3 +8,5 @@ class SaleItem(db.Model):
     quantity = db.Column(db.Integer, nullable=False)
     unit_price = db.Column(db.Numeric, nullable=False)
     subtotal = db.Column(db.Numeric, nullable=False)
+    product_name = db.Column(db.String, nullable=False)
+    cost_price = db.Column(db.Numeric, nullable=False)
