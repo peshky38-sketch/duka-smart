@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import TopNav from "../components/TopNav";
 import PageSkeleton from "../components/PageSkeleton";
 import Status from "../components/Status";
@@ -10,6 +11,7 @@ import { useShop } from "../useShop";
 import { post, mpesaPush, mpesaStatus } from "../api";
 import { formatKES } from "../utils/formatMoney";
 import { productIcon } from "../utils/productIcon";
+import { matchesProductSearch } from "../utils/productSearch";
 
 const PAYMENTS = [
   { name: "Cash", icon: "cash" },
@@ -24,6 +26,7 @@ const readHeld = () => {
 function Sales() {
   const shop = useShop();
   const toast = useToast();
+  const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
@@ -39,29 +42,41 @@ function Sales() {
   const [held, setHeld] = useState(readHeld);
   const [showHeld, setShowHeld] = useState(false);
   const cartRef = useRef(null);
+  const productsRef = useRef(null);
+  const searchRef = useRef(null);
 
   const products = shop.products;
   const categories = ["All", ...shop.categories.map((c) => c.name)];
+  const hasAvailableProducts = products.some((product) => Number(product.quantity) > 0);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   const shown = products.filter((p) => {
     if (category !== "All" && p.category !== category) return false;
-    const q = search.toLowerCase();
-    return p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.barcode?.toLowerCase().includes(q);
+    return matchesProductSearch(p, search);
   });
 
   const qtyInCart = (id) => (cart.find((i) => i.id === id) || { qty: 0 }).qty;
 
   function addToCart(p) {
-    if (p.quantity === 0) return;
-    if (qtyInCart(p.id) >= p.quantity) {
+    const stock = Number(p.quantity) || 0;
+    if (stock <= 0) {
+      toast(p.name + " is out of stock", "error");
+      return false;
+    }
+    if (qtyInCart(p.id) >= stock) {
       toast("Only " + p.quantity + " of " + p.name + " in stock", "error");
-      return;
+      return false;
     }
     setCart((c) =>
       c.find((i) => i.id === p.id)
         ? c.map((i) => (i.id === p.id ? { ...i, qty: i.qty + 1 } : i))
-        : [...c, { id: p.id, name: p.name, price: p.selling, qty: 1, stock: p.quantity, icon: productIcon(p) }]
+        : [...c, { id: p.id, name: p.name, price: p.selling, qty: 1, stock, icon: productIcon(p) }]
     );
+    toast(p.name + " added to sale");
+    return true;
   }
 
   function changeQty(id, by) {
@@ -71,13 +86,22 @@ function Sales() {
   // a scanned barcode adds the product whose SKU matches
   function onScanned(code) {
     setScanning(false);
-    const p = products.find((x) => x.sku.toLowerCase() === code.toLowerCase() || x.barcode?.toLowerCase() === code.toLowerCase());
+    const scannedCode = code.toLowerCase();
+    const p = products.find((x) => String(x.sku || "").toLowerCase() === scannedCode || String(x.barcode || "").toLowerCase() === scannedCode);
     if (p) {
       addToCart(p);
-      toast(p.name + " added");
     } else {
       toast("No product with the code " + code, "error");
     }
+  }
+
+  function chooseProduct() {
+    if (!hasAvailableProducts) {
+      navigate("/inventory");
+      return;
+    }
+    productsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    searchRef.current?.focus({ preventScroll: true });
   }
 
   function holdSale() {
@@ -234,11 +258,11 @@ function Sales() {
         <Status error={shop.error} />
 
         <div className="sale-layout">
-          <section>
+          <section className="sale-products" ref={productsRef}>
             <div className="sale-search">
               <div className="box">
                 <Icon name="search" className="" />
-                <input placeholder="Search or scan a product" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search products" />
+                <input ref={searchRef} placeholder="Search or scan a product" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search products" />
               </div>
               <button className="ghost-btn" onClick={() => setScanning(true)}><Icon name="scan" />Scan</button>
             </div>
@@ -252,13 +276,14 @@ function Sales() {
             <div className="prod-grid">
               {shown.map((p) => {
                 const n = qtyInCart(p.id);
-                const out = p.quantity === 0;
+                const stock = Number(p.quantity) || 0;
+                const out = stock <= 0;
                 return (
-                  <button key={p.id} className={"pcard2" + (n ? " picked" : "")} onClick={() => addToCart(p)} disabled={out}>
+                  <button key={p.id} className={"pcard2" + (n ? " picked" : "")} onClick={() => addToCart(p)} disabled={out} aria-label={`Add ${p.name} to current sale`}>
                     {n > 0 && <span className="q">{n}</span>}
                     <span className="pic">{productIcon(p)}</span>
                     <b>{p.name}</b>
-                    <span className="row"><span className="price">{formatKES(p.selling)}</span><small>{out ? "Out of stock" : p.quantity + " in stock"}</small></span>
+                    <span className="row"><span className="price">{formatKES(p.selling)}</span><small>{out ? "Out of stock" : stock + " in stock"}</small></span>
                   </button>
                 );
               })}
@@ -313,8 +338,12 @@ function Sales() {
               </div>
             )}
 
-            <button className="solid-btn complete" onClick={charge} disabled={saving || cart.length === 0}>
-              {saving ? (payment === "M-Pesa" ? "Sending prompt..." : "Recording...") : cart.length === 0 ? "Add a product" : payment === "M-Pesa" ? "Send M-Pesa prompt · " + formatKES(total) : "Complete sale · " + formatKES(total)}
+            <button className="solid-btn complete" onClick={cart.length === 0 ? chooseProduct : charge} disabled={saving}>
+              {saving
+                ? (payment === "M-Pesa" ? "Sending prompt..." : "Recording...")
+                : cart.length === 0
+                  ? "Add a product"
+                  : payment === "M-Pesa" ? "Send M-Pesa prompt · " + formatKES(total) : "Complete sale · " + formatKES(total)}
             </button>
             {cart.length > 0 && (
               <div className="hold-row">
