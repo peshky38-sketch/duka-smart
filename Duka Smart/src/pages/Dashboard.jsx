@@ -6,7 +6,8 @@ import { Icon } from "../components/Icons";
 import { useShop } from "../useShop";
 import { getUser } from "../api";
 import { formatKES } from "../utils/formatMoney";
-import { productIcon, timeAgo } from "../utils/productIcon";
+import { timeAgo } from "../utils/productIcon";
+import ProductPic from "../components/ProductPic";
 
 const shortCode = (n) => "#" + n.replace("SALE-", "").slice(0, 5);
 const when = (iso) => new Date(iso + "Z");
@@ -148,7 +149,7 @@ function Dashboard() {
             {lowStock.length === 0 && <p className="empty2">Nothing is running low.</p>}
             {lowStock.slice(0, 4).map((p) => (
               <div className="alert-row" key={p.id}>
-                <span className="emoji-tile">{productIcon(p)}</span>
+                <span className="emoji-tile"><ProductPic p={p} /></span>
                 <div><b>{p.name}</b><small>{p.quantity === 0 ? "Out of stock" : p.quantity + " left"} · reorder at {p.threshold}</small></div>
                 <span className={"pill " + (p.quantity === 0 ? "red" : "amber")}>{p.quantity === 0 ? "Out" : "Low"}</span>
               </div>

@@ -1,4 +1,4 @@
-
+// Talks to the Flask backend. The address comes from VITE_API_URL (see .env.example).
 const BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
 
 export function getToken() {
@@ -109,6 +109,8 @@ export function register(body) {
 
 // ----- helpers that turn backend replies into the shapes the pages use -----
 
+import { localPic } from "./utils/pictures";
+
 export async function loadShop() {
   const [p, c, s, sa, ex] = await Promise.all([
     get("/api/products"),
@@ -135,6 +137,7 @@ export async function loadShop() {
     supplierId: x.supplier,
     category: catName(x.category),
     supplier: supName(x.supplier),
+    image: x.image || localPic(x.id),
   }));
 
   const nameOf = (id) => (products.find((x) => x.id === id) || { name: "Deleted product" }).name;

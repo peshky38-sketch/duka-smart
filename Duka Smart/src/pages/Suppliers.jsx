@@ -5,6 +5,7 @@ import Status from "../components/Status";
 import { Icon } from "../components/Icons";
 import { useToast } from "../components/Toast";
 import { get, post } from "../api";
+import { waLink } from "../utils/phone";
 
 function Suppliers() {
   const toast = useToast();
@@ -59,7 +60,6 @@ function Suppliers() {
   }
 
   const shown = list.filter((s) => (s.supplier_name + " " + (s.phone_number || "")).toLowerCase().includes(search.toLowerCase()));
-  const waLink = (phone) => "https://wa.me/" + String(phone || "").replace(/\D/g, "").replace(/^0/, "254");
 
   return (
     <div className="dash">
@@ -94,7 +94,7 @@ function Suppliers() {
                   <td><div className="pcell"><span className="emoji-tile">🚚</span><div><b>{s.supplier_name}</b><small>{s.email || ""}</small></div></div></td>
                   <td className="hide-m">{s.phone_number && !s.phone_number.startsWith("not given") ? s.phone_number : "-"}</td>
                   <td className="hide-m">{s.address || "-"}</td>
-                  <td>{s.phone_number && !s.phone_number.startsWith("not given") && <a className="link-sm" href={waLink(s.phone_number)} target="_blank" rel="noreferrer">WhatsApp</a>}</td>
+                  <td>{waLink(s.phone_number) && <a className="link-sm" href={waLink(s.phone_number)} target="_blank" rel="noreferrer">WhatsApp</a>}</td>
                 </tr>
               ))}
             </tbody>

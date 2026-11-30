@@ -134,11 +134,13 @@ function TopNav({ active }) {
             {l.key === "Inventory" && low.length > 0 && <em className="app-badge">{low.length}</em>}
           </Link>
         ))}
-        <div className="help-card">
-          <strong>Need a hand?</strong>
-          <span>Chat to our team on WhatsApp.</span>
-          <a href={"https://wa.me/" + WHATSAPP} target="_blank" rel="noreferrer">Open chat</a>
-        </div>
+        {WHATSAPP && (
+          <div className="help-card">
+            <strong>Need a hand?</strong>
+            <span>Chat to our team on WhatsApp.</span>
+            <a href={"https://wa.me/" + WHATSAPP} target="_blank" rel="noreferrer">Open chat</a>
+          </div>
+        )}
       </aside>
 
       <nav className="tabbar2" aria-label="Main">

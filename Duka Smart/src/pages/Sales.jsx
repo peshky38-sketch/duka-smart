@@ -10,6 +10,7 @@ import { useShop } from "../useShop";
 import { post, mpesaPush, mpesaStatus } from "../api";
 import { formatKES } from "../utils/formatMoney";
 import { productIcon } from "../utils/productIcon";
+import ProductPic from "../components/ProductPic";
 
 const PAYMENTS = [
   { name: "Cash", icon: "cash" },
@@ -241,7 +242,7 @@ function Sales() {
                 return (
                   <button key={p.id} className={"pcard2" + (n ? " picked" : "")} onClick={() => addToCart(p)} disabled={out}>
                     {n > 0 && <span className="q">{n}</span>}
-                    <span className="pic">{productIcon(p)}</span>
+                    <span className="pic"><ProductPic p={p} /></span>
                     <b>{p.name}</b>
                     <span className="row"><span className="price">{formatKES(p.selling)}</span><small>{out ? "Out of stock" : p.quantity + " in stock"}</small></span>
                   </button>
@@ -257,7 +258,7 @@ function Sales() {
             {cart.length === 0 && <p className="cart2-empty">Nothing added yet.<br />Tap a product to start.</p>}
             {cart.map((i) => (
               <div className="cline" key={i.id}>
-                <span className="emoji-tile">{i.icon}</span>
+                <span className="emoji-tile"><ProductPic p={products.find((x) => x.id === i.id) || { name: i.name }} /></span>
                 <div className="nm"><b>{i.name}</b><small>{formatKES(i.price)} each</small></div>
                 <div className="stepper">
                   <button onClick={() => changeQty(i.id, -1)} aria-label={"Fewer " + i.name}>−</button>

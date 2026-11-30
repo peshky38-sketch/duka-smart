@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import TopNav from "../components/TopNav";
 import PageSkeleton from "../components/PageSkeleton";
@@ -10,7 +10,8 @@ import { useShop } from "../useShop";
 import { useToast } from "../components/Toast";
 import { del, ensureCategory, ensureSupplier, post, put } from "../api";
 import { formatKES } from "../utils/formatMoney";
-import { productIcon } from "../utils/productIcon";
+import ProductPic from "../components/ProductPic";
+import { savePic, shrinkImage } from "../utils/pictures";
 
 // common duka categories, offered in the form and added in one click
 const COMMON_CATEGORIES = [
@@ -67,7 +68,7 @@ function Inventory() {
     }
   }
 
-  const emptyForm = { name: "", sku: "", category: "", supplier: "", buying: "", selling: "", quantity: "", threshold: "" };
+  const emptyForm = { name: "", sku: "", category: "", supplier: "", buying: "", selling: "", quantity: "", threshold: "", image: "" };
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
@@ -86,6 +87,20 @@ function Inventory() {
     setEditingId(p.id);
     setFormError("");
     setShowForm(true);
+  }
+
+  const fileRef = useRef(null);
+
+  async function onPhoto(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const image = await shrinkImage(file);
+      setForm((f) => ({ ...f, image }));
+    } catch (err) {
+      setFormError(err.message);
+    }
   }
 
   function handleChange(e) {
@@ -128,9 +143,12 @@ function Inventory() {
         threshold: Number(form.threshold),
         category: await ensureCategory(form.category, categoryList),
         supplier: await ensureSupplier(form.supplier, suppliers),
+        image: form.image || "",
       };
+      let id = editingId;
       if (editingId) await put("/api/products/" + editingId, body);
-      else await post("/api/products", body);
+      else id = (await post("/api/products", body)).id;
+      savePic(id, form.image || "");
       await reload();
       setShowForm(false);
       toast(editingId ? "Product updated" : "Product added");
@@ -144,6 +162,7 @@ function Inventory() {
   async function handleDelete() {
     try {
       await del("/api/products/" + deleteId);
+      savePic(deleteId, "");
       await reload();
       toast("Product deleted");
     } catch (err) {
@@ -264,7 +283,7 @@ function Inventory() {
                 return (
                   <tr key={p.id}>
                     <td>
-                      <div className="pcell"><span className="emoji-tile">{productIcon(p)}</span><div><b>{p.name}</b><small>{p.sku}</small></div></div>
+                      <div className="pcell"><span className="emoji-tile"><ProductPic p={p} /></span><div><b>{p.name}</b><small>{p.sku}</small></div></div>
                     </td>
                     <td className="hide-m">{p.category}</td>
                     <td>
@@ -306,6 +325,16 @@ function Inventory() {
             onSubmit={handleSave}
           >
             <h2>{editingId ? "Edit product" : "Add product"}</h2>
+
+            <div className="pic-edit">
+              <span className="emoji-tile"><ProductPic p={form} /></span>
+              <div>
+                <button type="button" className="ghost-btn" onClick={() => fileRef.current.click()}>{form.image ? "Change photo" : "Add photo"}</button>
+                {form.image && <button type="button" className="link-sm" onClick={() => setForm({ ...form, image: "" })}>Remove</button>}
+                <small>Optional. Shows in the till and the stock list.</small>
+              </div>
+              <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPhoto} />
+            </div>
 
             <div className="form-grid">
               <div className="full">
