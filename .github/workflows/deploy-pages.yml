@@ -41,6 +41,7 @@ jobs:
         env:
           VITE_BASE_PATH: /duka-smart/
           VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_WHATSAPP_NUMBER: ${{ vars.VITE_WHATSAPP_NUMBER }}
         run: npm run build
 
       - name: Add GitHub Pages SPA fallback
