@@ -3,13 +3,15 @@ import ProductPic from "./ProductPic";
 import { Icon } from "./Icons";
 import { waLink, waNumber } from "../utils/phone";
 
-// one supplier's part of the reorder list: who to order from, what to order, and a button that sends it
+// One supplier's part of the reorder list: who to order from, what to order, and a WhatsApp action.
 function SupplierOrder({ supplier, phone, items, qtys, setQty, shop, onCopy }) {
   const name = supplier ? supplier.name : "No supplier";
-  const lines = items.map((p) => "- " + p.name + ": " + qtys[p.id]).join("\n");
+  const quantityFor = (p) => Math.max(1, Math.floor(Number(qtys[p.id]) || 1));
+  const lines = items.map((p) => "- " + p.name + ": " + quantityFor(p)).join("\n");
   const message = "Hello " + name + ", I would like to order:\n" + lines + "\n\nThank you. " + shop;
   const link = waLink(phone, message);
   const ask = "https://wa.me/?text=" + encodeURIComponent(message);
+  const number = waNumber(phone);
 
   return (
     <section className="card2 so-card">
@@ -17,7 +19,7 @@ function SupplierOrder({ supplier, phone, items, qtys, setQty, shop, onCopy }) {
         <span className="emoji-tile">🚚</span>
         <div>
           <b>{name}</b>
-          <small>{waNumber(phone) ? "+" + waNumber(phone) : "No phone number saved"}</small>
+          <small>{number ? "+" + number : "No phone number saved"}</small>
         </div>
         <span className="pill amber">{items.length} {items.length === 1 ? "item" : "items"}</span>
       </header>
@@ -28,7 +30,14 @@ function SupplierOrder({ supplier, phone, items, qtys, setQty, shop, onCopy }) {
           <div><b>{p.name}</b><small>{p.quantity === 0 ? "Out of stock" : p.quantity + " left"} · reorder at {p.threshold}</small></div>
           <label className="so-qty">
             <span>Order</span>
-            <input type="number" min="1" value={qtys[p.id]} onChange={(e) => setQty(p.id, e.target.value)} aria-label={"Quantity of " + p.name} />
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={qtys[p.id]}
+              onChange={(e) => setQty(p.id, e.target.value)}
+              aria-label={"Quantity of " + p.name}
+            />
           </label>
         </div>
       ))}
@@ -38,7 +47,7 @@ function SupplierOrder({ supplier, phone, items, qtys, setQty, shop, onCopy }) {
           <a className="solid-btn" href={link} target="_blank" rel="noreferrer"><Icon name="phone" />Send order on WhatsApp</a>
         ) : (
           <>
-            <Link className="solid-btn" to={"/suppliers" + (supplier ? "?q=" + encodeURIComponent(supplier.name) : "")}>Add a phone number</Link>
+            {supplier && <Link className="solid-btn" to={"/suppliers?q=" + encodeURIComponent(supplier.name)}>Add a phone number</Link>}
             <a className="ghost-btn" href={ask} target="_blank" rel="noreferrer">Pick a contact on WhatsApp</a>
           </>
         )}

@@ -1,8 +1,17 @@
+import { useEffect, useState } from "react";
 import { productIcon } from "../utils/productIcon";
 
-// a product's photo, or its emoji when no photo was added. Goes inside a sized box (.emoji-tile or .pic)
+// A product photo, falling back to its emoji if the image is missing or fails to load.
 function ProductPic({ p }) {
-  return p.image ? <img src={p.image} alt="" loading="lazy" /> : productIcon(p);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => setFailed(false), [p.image]);
+
+  return p.image && !failed ? (
+    <img src={p.image} alt={p.name ? `${p.name} photo` : ""} loading="lazy" onError={() => setFailed(true)} />
+  ) : (
+    productIcon(p)
+  );
 }
 
 export default ProductPic;
