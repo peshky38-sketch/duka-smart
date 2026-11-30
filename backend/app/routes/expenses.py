@@ -13,11 +13,12 @@ expenses = Blueprint("expenses", __name__)
 
 def get_user_business():
 
-    user_id = get_jwt_identity()
+    try:
+        user_id = int(get_jwt_identity())
+    except (TypeError, ValueError):
+        return None, None
 
-    logged_in_user = User.query.filter_by(
-        id=user_id
-    ).first()
+    logged_in_user = db.session.get(User, user_id)
 
     if logged_in_user is None:
         return None, None

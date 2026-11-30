@@ -4,7 +4,8 @@ from unittest.mock import patch
 
 from app import create_app
 from app.extensions import db
-from app.models import MpesaPayment, StockMovement
+from app.models import MpesaPayment, StockMovement, User
+from app.routes.expenses import get_user_business
 
 
 class ApiIntegrationTests(unittest.TestCase):
@@ -166,6 +167,20 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertEqual(updated.status_code, 200)
         self.assertEqual(updated.json["expense"]["amount"], 600)
         self.assertEqual(updated.json["expense"]["date"], "2026-11-28T21:00:00Z")
+
+    def test_expense_user_lookup_casts_jwt_identity_to_integer(self):
+        with self.app.app_context():
+            with patch(
+                "app.routes.expenses.get_jwt_identity",
+                return_value="1",
+            ), patch(
+                "app.routes.expenses.db.session.get",
+                wraps=db.session.get,
+            ) as user_lookup:
+                user, business_id = get_user_business()
+
+            user_lookup.assert_called_once_with(User, 1)
+            self.assertEqual(business_id, user.business_id)
 
     def test_password_change_checks_current_password(self):
         rejected = self.client.post(
