@@ -87,7 +87,7 @@ function Suppliers() {
 
         <Status loading={shop.loading} error={shop.error} />
 
-        <section className="card2 inv-panel" style={{ padding: 20, marginBottom: 18 }}>
+        <section className="card2 inv-panel reorder" style={{ padding: 20, marginBottom: 18 }}>
           <h2>Reorder low-stock items</h2>
           {lowStock.length === 0 ? (
             <p className="empty2">There are no products at or below their reorder level.</p>

@@ -1,16 +1,16 @@
 // a friendly picture for a product, picked from its name or category (no image upload needed)
 const BY_NAME = [
-  [/unga|maize|flour|posho/i, ], [/sugar/i, ], [/oil|fat/i, ], [/rice/i, ],
-  [/milk|yogh?urt/i, ], [/bread|bun|cake/i, ], [/tea/i, ], [/coffee/i, ],
-  [/soap|detergent|wash/i, ], [/salt/i, ], [/egg/i, ], [/water|juice|soda|drink/i, ],
-  [/tomato/i, ], [/onion/i, ], [/potato/i,], [/banana/i, ], [/meat|beef|chicken/i, ],
-  [/bean|lentil|green gram|ndengu/i, ], [/biscuit|cookie|snack/i, ], [/airtime|bundle/i, ],
-  [/book|pen|pencil|paper/i, ], [/tooth|lotion|cream/i, ],
+  [/unga|maize|flour|posho/i, "🌾"], [/sugar/i, "🍬"], [/oil|fat/i, "🛢️"], [/rice/i, "🍚"],
+  [/milk|yogh?urt/i, "🥛"], [/bread|bun|cake/i, "🍞"], [/tea/i, "🍵"], [/coffee/i, "☕"],
+  [/soap|detergent|wash/i, "🧼"], [/salt/i, "🧂"], [/egg/i, "🥚"], [/water|juice|soda|drink/i, "🥤"],
+  [/tomato/i, "🍅"], [/onion/i, "🧅"], [/potato/i, "🥔"], [/banana/i, "🍌"], [/meat|beef|chicken/i, "🥩"],
+  [/bean|lentil|green gram|ndengu/i, "🫘"], [/biscuit|cookie|snack/i, "🍪"], [/airtime|bundle/i, "📱"],
+  [/book|pen|pencil|paper/i, "📚"], [/tooth|lotion|cream/i, "🧴"],
 ];
 const BY_CATEGORY = [
-  [/drink|beverage/i, ], [/dairy/i, ], [/bakery/i, ], [/house|clean/i, ],
-  [/groc|flour|grain|sugar|cook/i, ], [/snack|sweet/i, ], [/fresh|produce/i, ], [/airtime/i, ],
-  [/station/i, ], [/personal/i, ],
+  [/drink|beverage/i, "🥤"], [/dairy/i, "🥛"], [/bakery/i, "🍞"], [/house|clean/i, "🧹"],
+  [/groc|flour|grain|sugar|cook/i, "🛒"], [/snack|sweet/i, "🍬"], [/fresh|produce/i, "🥬"], [/airtime/i, "📱"],
+  [/station/i, "✏️"], [/personal/i, "🧴"],
 ];
 
 export function productIcon(p) {
@@ -18,7 +18,7 @@ export function productIcon(p) {
   for (const [re, e] of BY_NAME) if (re.test(name)) return e;
   const cat = p.category || "";
   for (const [re, e] of BY_CATEGORY) if (re.test(cat)) return e;
-  return ;
+  return "📦";
 }
 
 export function timeAgo(date) {

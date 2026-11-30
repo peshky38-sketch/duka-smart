@@ -3269,3 +3269,14 @@ html[data-theme="dark"] .app-top, html[data-theme="dark"] .app-side, html[data-t
 html[data-theme="dark"] .card2, html[data-theme="dark"] .pcard2, html[data-theme="dark"] .lp-card { background: #16231d !important; }
 html[data-theme="dark"] .inv-table th { background: #1c2f26 !important; }
 html[data-theme="dark"] .chart2-grid span { background: #16231d; }
+
+/* Suppliers: reorder low-stock items */
+.reorder h2 { margin: 0 0 14px; font-size: 18px; }
+.reorder > label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.reorder select, .reorder-item input[type="number"] { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; font-size: 14px; padding: 9px 12px; }
+.reorder select { width: 100%; max-width: 380px; }
+.reorder-items { margin: 14px 0; }
+.reorder-item { display: grid; grid-template-columns: 20px minmax(0, 1fr) 90px; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.reorder-item input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
+.reorder-item input[type="number"] { width: 100%; box-sizing: border-box; margin: 0; }
+.reorder .solid-btn:disabled { cursor: not-allowed; }
