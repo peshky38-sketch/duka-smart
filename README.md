@@ -239,7 +239,9 @@ The `Deploy DukaSmart to GitHub Pages` workflow builds the active React app from
 
 In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The workflow deploys on each push to `main` and can also be started manually from the Actions tab.
 
-GitHub Pages hosts only the frontend. To enable registration, sign-in, inventory, and other data features on the deployed site, deploy the Flask API separately and set the repository Actions variable `VITE_API_URL` to that API's public URL. Do not set it to `localhost`; that would point to each visitor's own computer. Local VS Code development continues to use `http://127.0.0.1:5000` by default.
+GitHub Pages hosts only the frontend. To enable registration, sign-in, inventory, and other data features on the deployed site, deploy the Flask API separately. A Render Blueprint is provided in [`render.yaml`](./render.yaml); create a Blueprint in Render from this repository and apply it to create the API and PostgreSQL services. Once Render finishes, copy the API service's public HTTPS URL (for example, `https://dukasmart-api.onrender.com`, without `/api`) and add it as the repository Actions variable `VITE_API_URL` under **Settings → Secrets and variables → Actions → Variables**. Do not use `localhost`; that points to each visitor's own computer. The Pages build now fails with a clear message if this variable is missing or is not HTTPS. After setting it, rerun the `Deploy DukaSmart to GitHub Pages` workflow. Local VS Code development continues to use `http://127.0.0.1:5000` by default.
+
+The provided Blueprint uses Render's free PostgreSQL plan, which is temporary: Render deletes the database 30 days after creation unless it is upgraded. Do not use it for lasting shop data; upgrade the database or move to a persistent PostgreSQL service before entering real business records.
 
 ## 12. Environment Variables
 

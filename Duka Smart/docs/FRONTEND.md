@@ -32,7 +32,7 @@ python run.py
 
 The workflow at `.github/workflows/deploy-pages.yml` builds this frontend with the `/duka-smart/` base path and deploys `dist/` when changes are pushed to `main`. Set the repository's Pages source to **GitHub Actions**.
 
-Pages serves only static frontend files. For API features in the deployed app, deploy the Flask backend separately, set the repository Actions variable `VITE_API_URL` to its public HTTPS URL, and allow `https://peshky38-sketch.github.io` in the backend CORS configuration. Without that variable, the public landing page still loads, but API actions show a configuration error. Local development keeps the `/` base path and localhost API default.
+Pages serves only static frontend files. For API features in the deployed app, deploy the Flask backend separately. A Render Blueprint is provided in the repository's `render.yaml`; after it deploys, add the API service's public HTTPS base URL (without `/api`) as the repository Actions variable `VITE_API_URL` under **Settings → Secrets and variables → Actions → Variables**. The backend already allows `https://peshky38-sketch.github.io` through CORS. The Pages build fails with a clear error if the variable is missing or is not HTTPS. After setting it, rerun the deployment workflow. The Blueprint uses Render's free PostgreSQL, which is temporary and deleted after 30 days unless upgraded; upgrade or migrate to persistent storage before using real shop data. Local development keeps the `/` base path and localhost API default.
 
 ## Pages
 | Route | Page | Jira task |
