@@ -5,7 +5,7 @@ import Status from "../components/Status";
 import { Icon } from "../components/Icons";
 import { useToast } from "../components/Toast";
 import { get, post } from "../api";
-import { waLink } from "../utils/phone";
+import { waLink, waNumber } from "../utils/phone";
 
 function Suppliers() {
   const toast = useToast();
@@ -39,12 +39,17 @@ function Suppliers() {
       setFormError("Please enter the supplier's name");
       return;
     }
+    const phone = form.phone_number.trim();
+    if (phone && !waNumber(phone)) {
+      setFormError("Enter a valid phone number, such as 0712 345 678 or +254 712 345 678.");
+      return;
+    }
     setSaving(true);
     setFormError("");
     try {
       await post("/api/suppliers", {
         supplier_name: form.supplier_name.trim(),
-        phone_number: form.phone_number.trim(),
+        phone_number: phone,
         email: form.email.trim() || undefined,
         address: form.address.trim(),
       });
@@ -109,11 +114,11 @@ function Suppliers() {
             <h2>Add supplier</h2>
             <div className="form-grid">
               <div className="full"><label>Supplier name</label><input value={form.supplier_name} onChange={(e) => setForm({ ...form, supplier_name: e.target.value })} /></div>
-              <div><label>Phone (optional)</label><input type="tel" value={form.phone_number} onChange={(e) => setForm({ ...form, phone_number: e.target.value })} /></div>
+              <div><label>Phone (optional)</label><input type="tel" autoComplete="tel" value={form.phone_number} onChange={(e) => setForm({ ...form, phone_number: e.target.value })} /></div>
               <div><label>Email (optional)</label><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
               <div className="full"><label>Address (optional)</label><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
             </div>
-            {formError && <p className="auth-error">{formError}</p>}
+            {formError && <p className="auth-error" role="alert">{formError}</p>}
             <div className="modal-buttons">
               <button type="button" className="cancel-btn" onClick={() => setShowForm(false)}>Cancel</button>
               <button type="submit" className="add-btn" disabled={saving}>{saving ? "Saving..." : "Save supplier"}</button>

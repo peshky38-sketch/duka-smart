@@ -3,10 +3,12 @@ import ProductPic from "./ProductPic";
 import { Icon } from "./Icons";
 import { waLink, waNumber } from "../utils/phone";
 
-// One supplier's part of the reorder list: who to order from, what to order, and a WhatsApp action.
 function SupplierOrder({ supplier, phone, items, qtys, setQty, shop, onCopy }) {
   const name = supplier ? supplier.name : "No supplier";
-  const quantityFor = (p) => Math.max(1, Math.floor(Number(qtys[p.id]) || 1));
+  const quantityFor = (p) => {
+    const value = Number(qtys[p.id]);
+    return Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 1;
+  };
   const lines = items.map((p) => "- " + p.name + ": " + quantityFor(p)).join("\n");
   const message = "Hello " + name + ", I would like to order:\n" + lines + "\n\nThank you. " + shop;
   const link = waLink(phone, message);
@@ -34,8 +36,9 @@ function SupplierOrder({ supplier, phone, items, qtys, setQty, shop, onCopy }) {
               type="number"
               min="1"
               step="1"
-              value={qtys[p.id]}
+              value={qtys[p.id] ?? ""}
               onChange={(e) => setQty(p.id, e.target.value)}
+              onBlur={() => setQty(p.id, quantityFor(p))}
               aria-label={"Quantity of " + p.name}
             />
           </label>

@@ -16,7 +16,6 @@ function LowStock() {
   const [phones, setPhones] = useState({});
   const [edited, setEdited] = useState({});
 
-  // supplier phone numbers, so each order goes straight to the right person
   useEffect(() => {
     get("/api/suppliers")
       .then((d) => {
@@ -33,10 +32,19 @@ function LowStock() {
     .filter((p) => p.quantity <= p.threshold)
     .sort((a, b) => a.quantity / (a.threshold || 1) - b.quantity / (b.threshold || 1));
 
-  // one card per supplier, the supplier with the most items first
-  const groups = {};
-  low.forEach((p) => (groups[p.supplierId || 0] = [...(groups[p.supplierId || 0] || []), p]));
-  const ids = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
+  const supplierById = new Map(shop.suppliers.map((supplier) => [String(supplier.id), supplier]));
+  const grouped = new Map();
+  low.forEach((product) => {
+    const id = product.supplierId == null ? "none" : String(product.supplierId);
+    const items = grouped.get(id) || [];
+    items.push(product);
+    grouped.set(id, items);
+  });
+  const groups = [...grouped.entries()].sort(([idA, itemsA], [idB, itemsB]) => {
+    const byCount = itemsB.length - itemsA.length;
+    if (byCount) return byCount;
+    return (supplierById.get(idA)?.name || "No supplier").localeCompare(supplierById.get(idB)?.name || "No supplier");
+  });
 
   const qtys = {};
   low.forEach((p) => (qtys[p.id] = edited[p.id] ?? suggest(p)));
@@ -65,14 +73,14 @@ function LowStock() {
         {low.length === 0 && <div className="card2"><p className="empty2">Everything is well stocked.</p></div>}
 
         <div className="so-grid">
-          {ids.map((id) => (
+          {groups.map(([id, items]) => (
             <SupplierOrder
               key={id}
-              supplier={shop.suppliers.find((s) => String(s.id) === id)}
-              phone={phones[id]}
-              items={groups[id]}
+              supplier={supplierById.get(id)}
+              phone={id === "none" ? "" : phones[id]}
+              items={items}
               qtys={qtys}
-              setQty={(pid, v) => setEdited((e) => ({ ...e, [pid]: v }))}
+              setQty={(pid, value) => setEdited((current) => ({ ...current, [pid]: value }))}
               shop={getUser().business || ""}
               onCopy={copy}
             />

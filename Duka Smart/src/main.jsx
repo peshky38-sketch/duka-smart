@@ -1,5 +1,5 @@
 import "./colorMode";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { isLoggedIn, checkSession } from "./api";
@@ -21,20 +21,23 @@ import { ToastProvider } from "./components/Toast";
 import "./styles.css";
 import "./extras.css";
 
-// Pages after login are only for signed-in users.
 function Private({ children }) {
   const [state, setState] = useState(isLoggedIn() ? "checking" : "no");
   useEffect(() => {
-    if (state !== "checking") return;
-    checkSession().then((ok) => setState(ok ? "yes" : "no"));
-  }, []);
+    if (state !== "checking") return undefined;
+    let active = true;
+    checkSession().then((ok) => {
+      if (active) setState(ok ? "yes" : "no");
+    });
+    return () => { active = false; };
+  }, [state]);
   if (state === "checking") return null;
   return state === "yes" ? children : <Navigate to="/login" replace />;
 }
 
 createRoot(document.getElementById("root")).render(
   <ToastProvider>
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         <Route path="/" element={isLoggedIn() ? <Navigate to="/dashboard" replace /> : <Landing />} />
         <Route path="/login" element={<Login />} />
@@ -53,5 +56,5 @@ createRoot(document.getElementById("root")).render(
         <Route path="*" element={<Navigate to={isLoggedIn() ? "/dashboard" : "/"} replace />} />
       </Routes>
     </BrowserRouter>
-  </ToastProvider>
+  </ToastProvider>,
 );

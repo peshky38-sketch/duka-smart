@@ -1,5 +1,10 @@
-// Talks to the Flask backend. The address comes from VITE_API_URL (see .env.example).
-const BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
+// Talks to the Flask backend. VITE_API_URL may be an origin or end in /api.
+const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
+function apiUrl(path) {
+  const endpoint = path.startsWith("/") ? path : `/${path}`;
+  return `${BASE.replace(/\/api$/i, "")}${endpoint}`;
+}
 
 export function getToken() {
   return localStorage.getItem("duka_token");
@@ -14,12 +19,10 @@ export function getUser() {
   return {
     username: localStorage.getItem("duka_username") || "",
     business: localStorage.getItem("duka_business") || "",
-    // only a real uploaded image counts (older accounts hold a placeholder like "logo.svg")
     picture: picture.startsWith("data:image/") ? picture : "",
   };
 }
 
-// keeps the name, shop name and picture in the browser so every page can show them
 export function rememberProfile(p) {
   if (!p) return;
   if (p.username) localStorage.setItem("duka_username", p.username);
@@ -36,14 +39,13 @@ export function logout() {
 
 async function request(path, options = {}) {
   const headers = { "Content-Type": "application/json" };
-  // login and register never carry a token, so an old or broken one cannot interfere
   const isAuthCall = path === "/api/login" || path === "/api/register";
   const token = isAuthCall ? null : getToken();
   if (token) headers.Authorization = "Bearer " + token;
 
   let res;
   try {
-    res = await fetch(BASE + path, { ...options, headers });
+    res = await fetch(apiUrl(path), { ...options, headers });
   } catch {
     throw new Error("Cannot reach the server. Is the backend running?");
   }
@@ -55,7 +57,6 @@ async function request(path, options = {}) {
     // some replies have no body
   }
 
-  // an expired (401) or broken (422) token sends the person back to log in
   if ((res.status === 401 || res.status === 422) && token) {
     logout();
     window.location.href = "/login";
@@ -75,29 +76,25 @@ export const put = send("PUT");
 export const del = send("DELETE");
 
 export async function login(email, password) {
-  // start clean: a failed login must never leave an old session behind
   logout();
   const data = await post("/api/login", { email, password });
   localStorage.setItem("duka_token", data.access_token);
   localStorage.setItem("duka_username", data.username || "");
   if (data.business_name) localStorage.setItem("duka_business", data.business_name);
-  // load the picture and shop details; a login still works if this fails
   try {
     rememberProfile(await get("/api/profile"));
   } catch {
-    // ignore
+    // profile details are optional during login
   }
   return data;
 }
 
-// asks the server whether the stored token is still valid
 export async function checkSession() {
   if (!getToken()) return false;
   try {
     await get("/api/profile");
     return true;
-  } catch (err) {
-    // bad token or unreachable server: do not trust the stored token
+  } catch {
     logout();
     return false;
   }
@@ -171,7 +168,6 @@ export async function loadShop() {
   return { products, categories, suppliers, sales, expenses };
 }
 
-// find a category or supplier by name, or create it, and give back its id
 export async function ensureCategory(name, categories) {
   const found = categories.find((c) => c.name.toLowerCase() === name.trim().toLowerCase());
   if (found) return found.id;
@@ -182,8 +178,7 @@ export async function ensureCategory(name, categories) {
 export async function ensureSupplier(name, suppliers) {
   const found = suppliers.find((s) => s.name.toLowerCase() === name.trim().toLowerCase());
   if (found) return found.id;
-  // the backend needs a phone number that is different for every supplier (the form
-  // does not ask for one yet) and crashes if the address is left out, so both are sent
+  // The backend requires a phone and address; this placeholder is not a contact number.
   const created = await post("/api/suppliers", { supplier_name: name.trim(), phone_number: "not given " + Date.now(), address: "" });
   return created.supplier.id;
 }
@@ -198,6 +193,6 @@ export async function saveProfile(changes) {
   return data;
 }
 
-// sends a payment prompt to the customer's phone; gives back an id to check later
+// M-Pesa calls remain routed to the backend; credentials are never handled in the browser.
 export const mpesaPush = (phone, amount) => post("/api/mpesa/stk-push", { phone, amount });
 export const mpesaStatus = (id) => get("/api/mpesa/status/" + encodeURIComponent(id));
