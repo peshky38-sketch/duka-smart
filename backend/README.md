@@ -65,10 +65,63 @@ Base URL: `http://127.0.0.1:5000`
 
 ### M-Pesa
 
-- `POST /api/mpesa/stk-push` – Send a payment prompt for sale items
-- `GET /api/mpesa/status/<checkout_id>` – Check the prompt and sale status
-- `POST /api/mpesa/callback` – Receive Safaricom's callback
+DukaSmart integrates with the Safaricom Daraja API to support M-Pesa STK Push payments. Customers receive a payment prompt on their phones, allowing them to complete payments for their purchases.
 
+Available Endpoints
+
+POST /api/mpesa/stk-push – Initiate an STK Push payment for sale items.
+
+GET /api/mpesa/status/<checkout_id> – Check the payment and sale status using the checkout request ID.
+
+POST /api/mpesa/callback – Receive and process payment notifications from Safaricom.
+
+Payment Flow
+
+The authenticated user submits a payment request with the customer's phone number and sale items.
+
+The backend validates the phone number, products, and requested quantities.
+
+A pending payment record is created in the database.
+
+The backend obtains an access token from Safaricom and sends the STK Push request.
+
+The customer receives a payment prompt on their phone.
+
+Safaricom sends the transaction result to the configured callback URL.
+
+The backend processes the callback, updates the payment status, and records the sale after successful payment processing.
+
+The frontend can check the payment status using the checkout ID.
+
+Configuration
+
+Add the following environment variables to your .env file:
+
+MPESA_CONSUMER_KEY – Daraja consumer key.
+
+MPESA_CONSUMER_SECRET – Daraja consumer secret.
+
+MPESA_SHORTCODE – Business shortcode.
+
+MPESA_PASSKEY – STK Push passkey.
+
+MPESA_CALLBACK_URL – Public HTTPS callback URL.
+
+MPESA_ENV – Set to sandbox or production.
+
+MPESA_TRANSACTION_TYPE – Set to CustomerPayBillOnline.
+
+Security and Validation
+
+STK Push and payment-status endpoints require JWT authentication.
+
+The callback endpoint does not require JWT because Safaricom sends server-to-server notifications.
+
+Kenyan phone numbers are validated and normalized before processing.
+
+Payment records are associated with the relevant business.
+
+API credentials and secret values must be kept private and excluded from GitHub.
 ## Setup
 
 1. Navigate into `backend`.
